@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>교대잠 — 교대근무자의 수면 계획</title>
+<meta name="description" content="간호사, 소방관, 공장 교대근무자를 위한 수면 시간표와 잠 소리.">
+<meta name="theme-color" content="#16241f">
+<link rel="stylesheet" href="../rm.css"><script src="../rm.js"></script><script src="plan.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#16241f;--card:#1f322b;--line:#37504699;--tx:#eef3e6;--mut:#a9bbae;--lamp:#f3b75f;--sleep:#7fb7a6;--work:#d97f5d}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--tx);font:16px/1.65 'IBM Plex Sans KR','Noto Sans KR',system-ui,sans-serif;word-break:keep-all;padding-bottom:60px}
+header,main{max-width:720px;margin:auto;padding:0 20px}header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:16px}
+header a{color:var(--tx);text-decoration:none;font-weight:700;font-size:20px}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+.bt{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 15px;min-height:44px}.bt.on,.bt.pri{background:var(--lamp);color:#2b1c05;border-color:var(--lamp);font-weight:700}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+h1{font-size:clamp(30px,7.5vw,46px);line-height:1.25;margin:34px 0 6px;letter-spacing:-.02em}h1 em{font-style:normal;color:var(--lamp);font-variant-numeric:tabular-nums}
+h2{font-size:20px;margin:44px 0 12px}.mut{color:var(--mut);font-size:14px}
+.dial{display:block;width:min(100%,360px);margin:22px auto 6px}.dial text{fill:var(--mut);font-size:11px;text-anchor:middle;dominant-baseline:middle}
+.key{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;font-size:14px}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}
+dl{border-top:1px solid var(--line);margin-top:20px}dl div{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}dd{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+ul{padding-left:20px;margin-top:14px}li{margin:5px 0}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.week button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 2px;min-height:78px;font-size:13px;line-height:1.5}.week b{display:block;font-size:15px}.week .t{outline:2px solid var(--lamp)}
+.sD b{color:#f3d28a}.sE b{color:var(--work)}.sN b{color:#a9b8f2}.sO b{color:var(--sleep)}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.row label{font-size:14px;color:var(--mut)}input,select{background:#14201b;border:1px solid var(--line);border-radius:9px;padding:9px 10px;min-height:44px}
+input[type=range]{padding:0;min-height:30px;accent-color:var(--lamp);width:110px}
+.snd{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}.snd>div{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card)}.snd .bt{width:100%;margin-bottom:6px}
+.breath{width:180px;height:180px;border-radius:50%;margin:22px auto;display:grid;place-items:center;background:radial-gradient(circle,#f3b75f55,#7fb7a633 70%);transition:transform 4s ease-in-out;font-size:20px;text-align:center}
+.log{display:flex;align-items:flex-end;gap:7px;height:130px;margin-top:14px}.log div{flex:1;text-align:center;font-size:12px;color:var(--mut)}.log i{display:block;background:var(--sleep);border-radius:5px 5px 0 0}
+details{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px 15px}summary{cursor:pointer;font-weight:700;min-height:28px}
+#toast{position:fixed;left:20px;right:20px;bottom:24px;margin:auto;max-width:420px;background:var(--lamp);color:#2b1c05;border-radius:12px;padding:12px 16px;opacity:0;transition:opacity .25s;pointer-events:none}#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header><a href="../">교대잠</a><button class="bt" data-rm-account>로그인</button></header>
+<main>
+<h1 id="head"></h1><p class="mut" id="sub"></p>
+<svg class="dial" id="dial" viewBox="0 0 300 300" role="img" aria-label="하루 24시간 수면과 근무 시간"></svg>
+<div class="key"><span><i style="background:var(--sleep)"></i>잠</span><span><i style="background:var(--lamp)"></i>쪽잠</span><span><i style="background:var(--work)"></i>근무</span></div>
+<dl id="facts"></dl><ul id="tips"></ul>
+
+<h2>근무표</h2>
+<p class="mut" style="margin-bottom:10px">날짜를 누르면 그날 계획이 보이고, 한 번 더 누르면 그날 근무가 바뀝니다.</p>
+<div class="week" id="week"></div>
+<div class="row" style="margin-top:10px"><button class="bt" id="prev">이전 주</button><button class="bt" id="next">다음 주</button><button class="bt" id="ics">휴대폰 달력으로 내보내기</button></div>
+<details id="setup"><summary>근무 순서와 시간 바꾸기</summary>
+  <div class="row" style="margin-top:12px"><label>반복 순서 <select id="preset"><option value="DDEENNOO">주주저저야야휴휴</option><option value="DDDDOO">주주주주휴휴</option><option value="DNOO">주야휴휴 (4조 2교대)</option><option value="DDDDDOOEEEEEOONNNNNOO">3주 순환 (주·저·야)</option><option value="NNNOOO">야야야휴휴휴</option></select></label><label>첫날 <input type="date" id="startd"></label></div>
+  <div id="times" style="margin-top:12px"></div>
+  <div class="row" style="margin-top:12px"><button class="bt pri" id="saveset">근무표 저장</button></div>
+</details>
+
+<h2>잠 소리</h2>
+<div class="snd" id="snd"></div>
+<div class="row" style="margin-top:12px"><label>자동으로 끄기 <select id="timer"><option value="0">안 함</option><option value="15">15분 뒤</option><option value="30" selected>30분 뒤</option><option value="60">60분 뒤</option></select></label><button class="bt" id="stop">모두 멈추기</button></div>
+
+<h2>4·7·8 호흡</h2>
+<div class="breath" id="breath">준비</div><div class="row" style="justify-content:center"><button class="bt" id="bstart">호흡 시작</button></div>
+<p class="mut" style="text-align:center;margin-top:8px">어지러우면 바로 멈추고 편하게 쉬세요.</p>
+
+<h2>잔 시간 기록</h2>
+<div class="row"><label>잠든 시각 <input type="time" id="lb"></label><label>깬 시각 <input type="time" id="lw"></label><button class="bt pri" id="ladd">오늘 기록</button></div>
+<div class="log" id="log"></div><p class="mut" id="lsum"></p>
+<p class="mut" style="margin-top:44px">교대잠은 일반적인 수면 정보를 바탕으로 한 생활 도구이며 진단이나 치료를 대신하지 않습니다. 잠들기 어려움이 한 달 넘게 이어지거나 근무 중 참기 힘든 졸음이 있으면 의료진과 상의하세요.</p>
+</main><div id="toast" role="status"></div>
+<script>
+'use strict';
+const $=i=>document.getElementById(i),P=SleepPlan,KEY='rmp_sleep_v1',DAY=864e5,WD='일월화수목금토';
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const base=()=>({pat:'DDEENNOO',start:iso(new Date()),T:JSON.parse(JSON.stringify(P.DEF)),ex:{},log:{}});
+let S=base();try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)));}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('저장 공간이 부족합니다');}};
+let tt;function toast(t){$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),2600);}
+function shift(d){const k=iso(d);if(S.ex[k])return S.ex[k];const[y,m,a]=S.start.split('-').map(Number),n=Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(y,m-1,a))/DAY),L=S.pat.length;return S.pat[((n%L)+L)%L];}
+const plan=d=>P.day(shift(add(d,-1)),shift(d),shift(add(d,1)),S.T);
+const dur=m=>`${m/60|0}시간${m%60?` ${m%60}분`:''}`;
+let off=0,sel=new Date();
+function render(){
+  const c=shift(sel),p=plan(sel),isT=iso(sel)===iso(new Date()),w=S.T[c];
+  if(p.main.clash){$('head').textContent='근무가 겹칩니다';$('sub').textContent='내일 근무까지 잘 시간이 없습니다. 아래 근무표를 확인해 주세요.';}
+  else{$('head').innerHTML=`${isT?'오늘':`${sel.getMonth()+1}월 ${sel.getDate()}일`}은 ${w.n}.<br><em>${P.fmt(p.main.bed)}</em>에 주무세요`;
+  $('sub').textContent=`${p.main.bed>=1440?'다음 날 ':''}${P.fmt(p.main.bed)}부터 ${P.fmt(p.main.wake)}까지 ${dur(p.main.len)}`;}
+  const arc=(a,b,r,w,col)=>{const f=m=>[150+r*Math.sin(m/1440*2*Math.PI),150-r*Math.cos(m/1440*2*Math.PI)],[x,y]=f(a),[u,v]=f(b);return`<path d="M${x} ${y}A${r} ${r} 0 ${b-a>720?1:0} 1 ${u} ${v}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;};
+  let h='<circle cx="150" cy="150" r="104" fill="none" stroke="#2a4037" stroke-width="22"/><circle cx="150" cy="150" r="78" fill="none" stroke="#233830" stroke-width="12"/>';
+  for(let i=0;i<24;i+=3)h+=`<text x="${150+134*Math.sin(i/12*Math.PI)}" y="${150-134*Math.cos(i/12*Math.PI)}">${i}시</text>`;
+  if(!p.main.clash)h+=arc(p.main.bed,p.main.wake,104,22,'var(--sleep)');if(p.nap)h+=arc(p.nap.bed,p.nap.wake,104,22,'var(--lamp)');if(w.s!=null)h+=arc(w.s,w.e,78,12,'var(--work)');
+  h+=`<text x="150" y="141" style="font-size:34px;fill:var(--tx);font-weight:700">${(p.main.len/60).toFixed(1)}</text><text x="150" y="170" style="font-size:14px">시간 수면</text>`;$('dial').innerHTML=h;
+  $('facts').innerHTML=[[`근무`,w.s==null?'없음':`${P.fmt(w.s)} – ${P.fmt(w.e)}`],p.recover&&['아침 회복잠',`${P.fmt(p.recover.bed)} – ${P.fmt(p.recover.wake)}`],p.nap&&['출근 전 쪽잠',`${P.fmt(p.nap.bed)} – ${P.fmt(p.nap.wake)}`],!p.main.clash&&['커피는 이때까지',P.fmt(p.caffeine)]].filter(Boolean).map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+  $('tips').innerHTML=p.tips.map(t=>`<li>${t}</li>`).join('');
+  $('week').innerHTML='';for(let i=0;i<7;i++){const d=add(new Date(),off*7+i),s=shift(d),b=document.createElement('button');b.className='s'+s+(iso(d)===iso(sel)?' t':'');b.innerHTML=`${WD[d.getDay()]}<br>${d.getMonth()+1}/${d.getDate()}<b>${S.T[s].n}</b>`;b.onclick=()=>{if(iso(sel)===iso(d)){const o='DENO';S.ex[iso(d)]=o[(o.indexOf(s)+1)%4];save();toast('근무를 바꿨습니다');}else toast('한 번 더 누르면 근무가 바뀝니다');sel=d;render();};$('week').append(b);}
+  renderLog();
+}
+$('prev').onclick=()=>{off--;render();};$('next').onclick=()=>{off++;render();};
+function setup(){$('preset').value=S.pat;$('startd').value=S.start;$('times').innerHTML=['D','E','N'].map(k=>`<div class="row" style="margin-bottom:8px"><span style="width:44px">${P.DEF[k].n}</span><label>출근 <input type="time" id="s${k}" value="${P.fmt(S.T[k].s)}"></label><label>퇴근 <input type="time" id="e${k}" value="${P.fmt(S.T[k].e)}"></label></div>`).join('');}
+$('preset').onchange=()=>{if($('preset').value==='DNOO'){$('sD').value='07:00';$('eD').value='19:00';$('sN').value='19:00';$('eN').value='07:00';toast('12시간 근무로 시간을 채웠습니다');}};
+const mins=v=>{const[a,b]=v.split(':').map(Number);return a*60+b;};
+$('saveset').onclick=()=>{const T={O:{n:'휴무'}};for(const k of'DEN'){const s=$('s'+k).value,e=$('e'+k).value;if(!s||!e||s===e)return toast('출퇴근 시간을 확인해 주세요');let a=mins(s),b=mins(e);if(b<=a)b+=1440;if(b-a>960)return toast('근무는 16시간까지 넣을 수 있습니다');T[k]={n:P.DEF[k].n,s:a,e:b};}if(!$('startd').value)return toast('첫날을 골라 주세요');S.T=T;S.pat=$('preset').value;S.start=$('startd').value;S.ex={};save();render();toast('근무표를 저장했습니다');};
+$('ics').onclick=()=>{if(!RM.needPro('달력 내보내기는 PRO 기능입니다'))return;
+  const st=(d,m)=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,m);return iso(x).replace(/-/g,'')+'T'+String(x.getHours()).padStart(2,'0')+String(x.getMinutes()).padStart(2,'0')+'00';};
+  const stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,''),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//gyodaejam//KO'];
+  for(let i=0;i<60;i++){const d=add(new Date(),i),p=plan(d),s=shift(d),ev=(u,n,a,b)=>L.push('BEGIN:VEVENT',`UID:${iso(d)}-${u}@gyodaejam`,'DTSTAMP:'+stamp,'DTSTART:'+st(d,a),'DTEND:'+st(d,b),'SUMMARY:'+n,'END:VEVENT');if(S.T[s].s!=null)ev('w',S.T[s].n+' 근무',S.T[s].s,S.T[s].e);ev('s','잠',p.main.bed,p.main.wake);if(p.nap)ev('n','쪽잠',p.nap.bed,p.nap.wake);}
+  L.push('END:VCALENDAR');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/calendar'}));a.download='gyodaejam.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('60일치 달력 파일을 만들었습니다');};
+// ── 소리: 모두 기기에서 직접 만들어 냄 (저작권 문제 없음) ──
+const SND=[['rain','빗소리'],['wave','파도'],['brown','낮은 바람'],['fan','선풍기',1],['fire','모닥불',1],['night','풀벌레',1]];
+let ac,on={},timer;
+function noise(kind){const n=ac.sampleRate*4,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;if(kind){l=(l+.02*w)/1.02;a[i]=l*3.2;}else a[i]=w;}const f=2000;for(let i=0;i<f;i++)a[i]=a[i]*i/f+a[n-f+i]*(1-i/f);const s=ac.createBufferSource();s.buffer=b;s.loop=true;s.loopEnd=(n-f)/ac.sampleRate;return s;}
+function make(k){
+  const out=ac.createGain(),src=[],iv=[];out.gain.value=0;out.connect(ac.destination);
+  const F=(t,f,q)=>{const x=ac.createBiquadFilter();x.type=t;x.frequency.value=f;if(q)x.Q.value=q;return x;},N=(b,...c)=>{const s=noise(b);let l=s;for(const x of c){l.connect(x);l=x;}l.connect(out);s.start(0,Math.random()*3);src.push(s);},G=v=>{const g=ac.createGain();g.gain.value=v;return g;};
+  const lfo=(p,f,d)=>{const o=ac.createOscillator(),g=G(d);o.frequency.value=f;o.connect(g);g.connect(p);o.start();src.push(o);};
+  if(k==='rain'){N(0,F('highpass',900),F('lowpass',7000),G(.16));N(1,F('lowpass',500),G(.35));}
+  if(k==='wave'){const g=G(.4),f=F('lowpass',700);lfo(g.gain,.09,.32);lfo(f.frequency,.09,420);N(0,f,g);N(1,F('lowpass',300),G(.35));}
+  if(k==='brown'){const g=G(.8);lfo(g.gain,.05,.2);N(1,F('lowpass',420),g);}
+  if(k==='fan'){N(1,F('lowpass',900),G(.6));N(0,F('bandpass',220,3),G(.25));lfo(out.gain,7,.015);}
+  if(k==='fire'){N(1,F('lowpass',600),G(.55));iv.push(setInterval(()=>{if(Math.random()<.55)return;const s=noise(0),g=G(0),t=ac.currentTime+Math.random()*.1;s.connect(F0=F('bandpass',1200+Math.random()*2600,2));F0.connect(g);g.connect(out);g.gain.setValueAtTime(.2+Math.random()*.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);s.start(t);s.stop(t+.06);},140));}
+  if(k==='night'){N(1,F('lowpass',350),G(.4));for(const[f,r]of[[4300,13],[3700,9]]){const o=ac.createOscillator(),g=G(.012),h=G(.5);o.frequency.value=f;lfo(g.gain,r,.012);lfo(h.gain,.23+r/90,.5);o.connect(g);g.connect(h);h.connect(out);o.start();src.push(o);}}
+  return{out,stop(t=1){out.gain.cancelScheduledValues(ac.currentTime);out.gain.setTargetAtTime(0,ac.currentTime,t/4);iv.forEach(clearInterval);setTimeout(()=>{src.forEach(s=>{try{s.stop();}catch(e){}});out.disconnect();},t*1000+400);}};
+}
+let F0;
+function sounds(){$('snd').innerHTML='';for(const[k,n,pro]of SND){const d=document.createElement('div');d.innerHTML=`<button class="bt ${on[k]?'on':''}" aria-pressed="${!!on[k]}">${n}${pro&&!RM.isPro()?' · PRO':''}</button><input type="range" min="5" max="100" value="${on[k]?on[k].v:50}" aria-label="${n} 크기">`;const[b,r]=d.children;
+  b.onclick=()=>{if(on[k]){on[k].stop();delete on[k];}else{if(pro&&!RM.needPro('이 소리는 PRO에서 들을 수 있습니다'))return;ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();on[k]=make(k);on[k].v=+r.value;on[k].out.gain.setTargetAtTime(r.value/100,ac.currentTime,.6);arm();}sounds();};
+  r.oninput=()=>{if(on[k]){on[k].v=+r.value;on[k].out.gain.setTargetAtTime(r.value/100,ac.currentTime,.1);}};$('snd').append(d);}}
+function stopAll(t){for(const k in on)on[k].stop(t);on={};clearTimeout(timer);sounds();}
+function arm(){clearTimeout(timer);const m=+$('timer').value;if(m&&Object.keys(on).length)timer=setTimeout(()=>stopAll(20),m*60000);}
+$('timer').onchange=arm;$('stop').onclick=()=>stopAll(1);
+let br;$('bstart').onclick=()=>{const B=$('breath');if(br){clearTimeout(br);br=0;B.style.transform='';B.textContent='준비';$('bstart').textContent='호흡 시작';return;}$('bstart').textContent='그만하기';let n=0;const go=i=>{if(n>=4){br=1;return $('bstart').onclick();}const[t,s,z]=[['들이쉬기',4,1.25],['멈추기',7,1.25],['내쉬기',8,.75]][i];B.style.transitionDuration=s+'s';B.style.transform=`scale(${z})`;B.textContent=t;br=setTimeout(()=>{if(i===2)n++;go((i+1)%3);},s*1000);};go(0);};
+$('ladd').onclick=()=>{const a=$('lb').value,b=$('lw').value;if(!a||!b||a===b)return toast('잠든 시각과 깬 시각을 넣어 주세요');let m=mins(b)-mins(a);if(m<0)m+=1440;if(m>960)return toast('16시간이 넘습니다. 시각을 확인해 주세요');S.log[iso(new Date())]=m;save();renderLog();toast(`${dur(m)} 기록했습니다`);};
+function renderLog(){let sum=0,n=0,h='';for(let i=6;i>=0;i--){const d=add(new Date(),-i),m=S.log[iso(d)]||0;if(m){sum+=m;n++;}h+=`<div>${m?(m/60).toFixed(1):''}<i style="height:${m/720*90}px"></i>${WD[d.getDay()]}</div>`;}$('log').innerHTML=h;$('lsum').textContent=n?`최근 7일 중 ${n}일 기록, 평균 ${dur(Math.round(sum/n))}`:'기록하면 최근 7일이 막대로 보입니다.';}
+RM.sync={app:'sleep',get:()=>S,set:d=>{if(!d||!d.T||!/^[DENO]+$/.test(d.pat||''))throw new Error('보관함 내용을 읽을 수 없습니다');for(const k of'DENO'){const t=d.T[k];if(!t)throw new Error('보관함 내용을 읽을 수 없습니다');t.n=P.DEF[k].n;}S=Object.assign(base(),d);save();setup();render();}};
+RM.onChange(sounds);setup();sounds();render();
+</script>
+</body></html>
