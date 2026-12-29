@@ -148,7 +148,7 @@
 <div class="panel active" id="panel-goals">
   <div class="notice">
     <b>이 화면의 모든 숫자는 직접 입력했거나 유튜브에서 받아온 실제 값입니다.</b> AI는 숫자를 만들지 않습니다.
-    YouTube 스튜디오 · 네이버 블로그 통계 · 인스타 인사이트에서 확인한 값을 각 채널의 「✏️ 숫자 입력」에 넣어 주세요. PRO는 유튜브 구독자와 조회수를 자동으로 불러옵니다.
+    YouTube 스튜디오 · 네이버 블로그 통계 · 인스타 인사이트에서 확인한 값을 각 채널의 「✏️ 숫자 입력」에 넣어 주세요. 구독하면 유튜브 구독자와 조회수를 자동으로 불러옵니다.
     AI 직원은 초안만 만들고, 게시는 내가 승인한 것만 직접 합니다.
   </div>
 
@@ -233,7 +233,7 @@
   <div class="modal">
     <h3>⚙️ 설정</h3>
 
-    <div class="muted"><b style="color:var(--text)">기기 간 옮기기 · 백업</b><br>데이터는 이 기기에 저장됩니다. 백업 파일로 옮기거나, PRO라면 「내 계정」의 보관함을 쓰세요.</div>
+    <div class="muted"><b style="color:var(--text)">기기 간 옮기기 · 백업</b><br>데이터는 이 기기에 저장됩니다. 백업 파일로 옮기거나, 구독 중이라면 「내 계정」의 보관함을 쓰세요.</div>
     <div class="row" style="margin-top:10px">
       <button class="btn btn-ghost" onclick="exportData()">⬇️ 백업 저장</button>
       <label class="btn btn-ghost" style="margin:0;color:var(--text)">⬆️ 백업 불러오기<input type="file" accept="application/json" style="display:none" onchange="importData(this)"></label>
@@ -384,7 +384,7 @@ function removeChannel(id){
 }
 async function fetchYoutube(id,btn){
   const h=$('h-'+id).value.trim(); if(!h){showToast('⚠️ @핸들을 먼저 적어 주세요');return;}
-  if(!RM.needPro('유튜브 자동 불러오기는 PRO 기능입니다'))return;
+  if(!RM.needPro('유튜브 자동 불러오기는 관제탑 구독 기능입니다'))return;
   btn.disabled=true;
   try{
     const d=await RM.api('GET','/youtube?handle='+encodeURIComponent(h)), ch=chById(id), L=latest(id);

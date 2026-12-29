@@ -95,7 +95,7 @@ function setup(){$('preset').value=S.pat;$('startd').value=S.start;$('times').in
 $('preset').onchange=()=>{if($('preset').value==='DNOO'){$('sD').value='07:00';$('eD').value='19:00';$('sN').value='19:00';$('eN').value='07:00';toast('12시간 근무로 시간을 채웠습니다');}};
 const mins=v=>{const[a,b]=v.split(':').map(Number);return a*60+b;};
 $('saveset').onclick=()=>{const T={O:{n:'휴무'}};for(const k of'DEN'){const s=$('s'+k).value,e=$('e'+k).value;if(!s||!e||s===e)return toast('출퇴근 시간을 확인해 주세요');let a=mins(s),b=mins(e);if(b<=a)b+=1440;if(b-a>960)return toast('근무는 16시간까지 넣을 수 있습니다');T[k]={n:P.DEF[k].n,s:a,e:b};}if(!$('startd').value)return toast('첫날을 골라 주세요');S.T=T;S.pat=$('preset').value;S.start=$('startd').value;S.ex={};save();render();toast('근무표를 저장했습니다');};
-$('ics').onclick=()=>{if(!RM.needPro('달력 내보내기는 PRO 기능입니다'))return;
+$('ics').onclick=()=>{if(!RM.needPro('달력 내보내기는 교대잠 구독 기능입니다'))return;
   const st=(d,m)=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,m);return iso(x).replace(/-/g,'')+'T'+String(x.getHours()).padStart(2,'0')+String(x.getMinutes()).padStart(2,'0')+'00';};
   const stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,''),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//gyodaejam//KO'];
   for(let i=0;i<60;i++){const d=add(new Date(),i),p=plan(d),s=shift(d),ev=(u,n,a,b)=>L.push('BEGIN:VEVENT',`UID:${iso(d)}-${u}@gyodaejam`,'DTSTAMP:'+stamp,'DTSTART:'+st(d,a),'DTEND:'+st(d,b),'SUMMARY:'+n,'END:VEVENT');if(S.T[s].s!=null)ev('w',S.T[s].n+' 근무',S.T[s].s,S.T[s].e);ev('s','잠',p.main.bed,p.main.wake);if(p.nap)ev('n','쪽잠',p.nap.bed,p.nap.wake);}
@@ -117,8 +117,8 @@ function make(k){
   return{out,stop(t=1){out.gain.cancelScheduledValues(ac.currentTime);out.gain.setTargetAtTime(0,ac.currentTime,t/4);iv.forEach(clearInterval);setTimeout(()=>{src.forEach(s=>{try{s.stop();}catch(e){}});out.disconnect();},t*1000+400);}};
 }
 let F0;
-function sounds(){$('snd').innerHTML='';for(const[k,n,pro]of SND){const d=document.createElement('div');d.innerHTML=`<button class="bt ${on[k]?'on':''}" aria-pressed="${!!on[k]}">${n}${pro&&!RM.isPro()?' · PRO':''}</button><input type="range" min="5" max="100" value="${on[k]?on[k].v:50}" aria-label="${n} 크기">`;const[b,r]=d.children;
-  b.onclick=()=>{if(on[k]){on[k].stop();delete on[k];}else{if(pro&&!RM.needPro('이 소리는 PRO에서 들을 수 있습니다'))return;ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();on[k]=make(k);on[k].v=+r.value;on[k].out.gain.setTargetAtTime(r.value/100,ac.currentTime,.6);arm();}sounds();};
+function sounds(){$('snd').innerHTML='';for(const[k,n,pro]of SND){const d=document.createElement('div');d.innerHTML=`<button class="bt ${on[k]?'on':''}" aria-pressed="${!!on[k]}">${n}${pro&&!RM.isPro()?' · 구독':''}</button><input type="range" min="5" max="100" value="${on[k]?on[k].v:50}" aria-label="${n} 크기">`;const[b,r]=d.children;
+  b.onclick=()=>{if(on[k]){on[k].stop();delete on[k];}else{if(pro&&!RM.needPro('이 소리는 구독하면 들을 수 있습니다'))return;ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();on[k]=make(k);on[k].v=+r.value;on[k].out.gain.setTargetAtTime(r.value/100,ac.currentTime,.6);arm();}sounds();};
   r.oninput=()=>{if(on[k]){on[k].v=+r.value;on[k].out.gain.setTargetAtTime(r.value/100,ac.currentTime,.1);}};$('snd').append(d);}}
 function stopAll(t){for(const k in on)on[k].stop(t);on={};clearTimeout(timer);sounds();}
 function arm(){clearTimeout(timer);const m=+$('timer').value;if(m&&Object.keys(on).length)timer=setTimeout(()=>stopAll(20),m*60000);}

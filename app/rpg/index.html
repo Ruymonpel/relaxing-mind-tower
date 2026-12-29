@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>꿈지기: 잠들지 않는 달</title>
+<meta name="description" content="잠을 잃은 마을, 악몽을 달래는 꿈지기의 이야기. 브라우저에서 바로 하는 턴제 RPG.">
+<meta name="theme-color" content="#10183c">
+<style>
+:root{--ink:#f7efdc;--pan:#131936f2;--ln:#8f86b866;--gold:#ffcf7e}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#10183c;color:var(--ink);font:16px/1.6 'Gowun Dodum','Noto Sans KR','Apple SD Gothic Neo',system-ui,sans-serif;word-break:keep-all;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+button,select{font:inherit;color:inherit;cursor:pointer}button{background:#232b56;border:1px solid var(--ln);border-radius:11px;padding:9px 13px;min-height:44px;touch-action:manipulation}button:hover:not(:disabled){background:#303a6e}button:disabled{color:#8e8fae;cursor:default}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.gold{background:var(--gold);color:#2b1d08;border-color:var(--gold);font-weight:700}.gold:hover:not(:disabled){background:#ffe0a6}
+h1,h2,.tt{font-family:'Gowun Batang','Nanum Myeongjo','Noto Serif KR',AppleMyungjo,serif}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 max(24px,7vw) calc(7vh + env(safe-area-inset-bottom))}
+#title h1{font-size:clamp(58px,15vw,124px);line-height:1;text-shadow:0 6px 40px #0a0f30}#title h1 small{display:block;font-size:clamp(20px,4.6vw,34px);margin:14px 0 24px;font-weight:400}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+#hud{position:fixed;left:14px;right:14px;top:calc(12px + env(safe-area-inset-top));display:flex;justify-content:space-between;gap:12px;pointer-events:none}#hud button{pointer-events:auto}#goal{max-width:62vw;text-shadow:0 1px 6px #000,0 0 14px #000a;line-height:1.45}#goal b{display:block;color:var(--gold);font-size:14px}
+#act{position:fixed;right:20px;bottom:calc(26px + env(safe-area-inset-bottom));min-width:112px;min-height:64px;font-size:19px;border-radius:32px}
+#tip{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:var(--pan);border:1px solid var(--ln);border-radius:14px;padding:11px 18px;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;max-width:88vw}#tip.on{opacity:1}
+#talk{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(780px,calc(100vw - 20px));background:var(--pan);border:1px solid var(--ln);border-radius:18px;padding:14px 18px 16px;min-height:142px;cursor:pointer;z-index:6}#bust{position:fixed;left:max(6px,calc(50vw - 400px));bottom:calc(120px + env(safe-area-inset-bottom));height:min(56vh,440px);z-index:5;pointer-events:none;filter:drop-shadow(0 8px 24px #000a);animation:in .3s ease-out;-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}@keyframes in{from{opacity:0;transform:translateX(-24px)}}@media(prefers-reduced-motion:reduce){#bust{animation:none}}#bat .x{display:none}#talk.no b{display:none}#talk b{display:block}#talk b{color:var(--gold);font-size:18px}#talk p{font-size:18px;line-height:1.65}#opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#opts:empty{display:none}#opts button{flex:1 1 170px}
+#bat{position:fixed;left:0;right:0;bottom:0;background:var(--pan);border-top:1px solid var(--ln);padding:10px max(12px,calc(50vw - 480px)) calc(10px + env(safe-area-inset-bottom));height:var(--ph)}
+#st{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.st{border:1px solid transparent;border-radius:11px;padding:4px 9px;font-size:14px;line-height:1.45}.st.on{border-color:var(--gold);background:#2a315f}.st.dead{opacity:.45}.st span{float:right;font-variant-numeric:tabular-nums}.bar{height:6px;border-radius:4px;background:#0009;overflow:hidden;margin:2px 0}.bar i{display:block;height:100%;background:#79d08e;transition:width .3s}.bar.m i{background:#6fb1f0}.bar.lo i{background:#f07d63}
+#cmd{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px;overflow:auto;max-height:calc(var(--ph) - 92px)}#cmd button:focus-visible{outline-offset:-3px}#cmd button{padding:6px 8px;line-height:1.3;min-height:48px;text-align:left}#cmd small{display:block;font-size:12.5px;color:#c3c3df}#cmd .gold small{color:#5b4212}#cmd .msg{grid-column:1/-1;padding:8px 4px;font-size:17px}
+#say{position:fixed;left:0;right:0;top:calc(66px + env(safe-area-inset-top));text-align:center;font-size:18px;text-shadow:0 1px 8px #000,0 0 18px #000;pointer-events:none;padding:0 16px}
+#card{position:fixed;left:0;right:0;top:34%;text-align:center;opacity:0;pointer-events:none;transition:opacity .5s,letter-spacing 2.4s;letter-spacing:.02em;font:700 clamp(30px,7vw,60px)/1.3 'Gowun Batang','Nanum Myeongjo','Noto Serif KR',AppleMyungjo,serif;text-shadow:0 4px 30px #000,0 0 12px #000}#card small{display:block;font-size:.4em;font-weight:400;color:var(--gold)}#card.on{opacity:1;letter-spacing:.1em}
+#modal{position:fixed;z-index:8;inset:0;background:#070a1cc4;display:flex;align-items:center;justify-content:center;padding:14px}#box{background:#171e42;border:1px solid var(--ln);border-radius:20px;padding:20px;width:min(640px,100%);max-height:90vh;overflow:auto}#box h2{margin-bottom:10px}#box h3{margin:18px 0 6px;font-size:16px;color:var(--gold)}.it{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #8f86b833}.it small{display:block;color:#c3c3df;font-size:14px}.it button{flex:none}#box select{background:#232b56;border:1px solid var(--ln);border-radius:10px;padding:9px;min-height:44px}
+#fade{z-index:7;position:fixed;inset:0;background:#070a1c;opacity:0;pointer-events:none;transition:opacity .45s;display:grid;place-items:center;font-size:24px}#fade.on{opacity:1;pointer-events:auto}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="게임 화면"></canvas>
+<div id="hud" hidden><div id="goal"></div><button id="mbtn">메뉴</button></div>
+<button id="act" class="gold" hidden></button>
+<div id="say" role="status"></div>
+<section id="bat" hidden><div id="st"></div><div id="cmd"></div></section>
+<section id="title"><h1 class="tt">꿈지기<small>잠들지 않는 달</small></h1><div class="row"><button class="gold" id="cont" hidden>이어 하기</button><button id="new">새로 시작</button><button id="opt">설정</button><a href="../" style="color:var(--ink);padding:10px">나가기</a></div></section>
+<canvas id="bust" width="800" height="920" hidden></canvas>
+<div id="card" aria-hidden="true"></div>
+<div id="talk" hidden><b></b><p></p><div id="opts"></div></div>
+<div id="tip" role="status"></div><div id="modal" hidden><div id="box" role="dialog" aria-modal="true"></div></div><div id="fade"></div>
+<script src="data.js"></script><script src="art.js"></script><script src="art2.js"></script><script src="battle.js"></script><script src="fx.js"></script><script src="game.js"></script>
+</body></html>

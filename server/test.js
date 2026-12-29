@@ -34,10 +34,10 @@ async function setup(over = {}) {
     const t = await r.text(); let d; try { d = JSON.parse(t); } catch { d = t; } return { s: r.status, d }; }; };
   const c = client();
   const join = async (x = c, email = 'a@b.co') => { const r = await x('POST', '/api/signup', { email, password: 'password1', agree: true }); assert.equal(r.s, 200); return r; };
-  const buy = async () => { const s = await c('POST', '/api/billing/start', {}); return c('POST', '/api/billing/confirm', { authKey: 'ak', customerKey: s.d.customerKey }); };
+  const buy = async (app = 'tower') => { const s = await c('POST', '/api/billing/start', { app }); return c('POST', '/api/billing/confirm', { authKey: 'ak', customerKey: s.d.customerKey }); };
   return { st, app, c, client, join, buy, close: () => { app.server.closeAllConnections(); app.server.close(); } };
 }
-const pro = async x => (await x.c('GET', '/api/me')).d.user.pro;
+const pro = async x => (await x.c('GET', '/api/me')).d.user.apps.tower.pro;
 
 test('회원·파일 보호', async () => {
   const x = await setup(); try {
@@ -52,18 +52,18 @@ test('회원·파일 보호', async () => {
 });
 test('AI 한도: 동시 호출도 못 넘고, 실패는 차감 안 함', async () => {
   const x = await setup(); try {
-    assert.equal((await x.c('POST', '/api/ai', { parts: 'hi' })).s, 401); await x.join();
-    x.st.ai = 'down'; assert.equal((await x.c('POST', '/api/ai', { parts: 'hi' })).s, 502); assert.equal((await x.c('GET', '/api/me')).d.user.used, 0);
-    x.st.ai = 'ok'; const rs = await Promise.all([1, 2, 3, 4].map(() => x.c('POST', '/api/ai', { parts: 'hi' })));
+    assert.equal((await x.c('POST', '/api/ai', { app: 'tower', parts: 'hi' })).s, 401); await x.join();
+    x.st.ai = 'down'; assert.equal((await x.c('POST', '/api/ai', { app: 'tower', parts: 'hi' })).s, 502); assert.equal((await x.c('GET', '/api/me')).d.user.apps.tower.used, 0);
+    x.st.ai = 'ok'; const rs = await Promise.all([1, 2, 3, 4].map(() => x.c('POST', '/api/ai', { app: 'tower', parts: 'hi' })));
     assert.deepEqual(rs.map(r => r.s).sort(), [200, 200, 402, 402]);
   } finally { x.close(); }
 });
 test('구독 → 월말 갱신 → 해지', async () => {
   const x = await setup(); try {
     await x.join(); assert.equal((await x.c('POST', '/api/data/tower', { data: 1 })).s, 402);
-    const r = await x.buy(); assert.equal(r.s, 200); assert.ok(r.d.user.pro); assert.equal(x.st.charges[0].amount, 9900);
-    assert.equal((await x.c('POST', '/api/billing/start', {})).s, 409); assert.equal(x.st.charges.length, 1);
-    assert.equal(new Date(r.d.user.sub.periodEnd).toISOString().slice(0, 10), '2027-02-28');
+    const r = await x.buy(); assert.equal(r.s, 200); assert.ok(r.d.user.apps.tower.pro); assert.equal(x.st.charges[0].amount, 9900);
+    assert.equal((await x.c('POST', '/api/billing/start', { app: 'tower' })).s, 409); assert.equal(x.st.charges.length, 1);
+    assert.equal(new Date(r.d.user.apps.tower.sub.periodEnd).toISOString().slice(0, 10), '2027-02-28');
     assert.ok(!JSON.stringify(x.app.db.prepare('SELECT * FROM subs').all()).includes('BK-secret'));
     assert.equal((await x.c('POST', '/api/data/tower', { data: { a: 1 } })).s, 200); assert.deepEqual((await x.c('GET', '/api/data/tower')).d.data, { a: 1 });
     assert.equal((await x.c('GET', '/api/youtube?handle=@abc')).d.subs, 12);
@@ -71,9 +71,28 @@ test('구독 → 월말 갱신 → 해지', async () => {
     x.st.t = Date.UTC(2027, 1, 28, 4); await Promise.all([x.app.processDue(), x.app.processDue()]); assert.equal(x.st.charges.length, 2);
     // 2월 28일 다음은 다시 31일
     await x.c('POST', '/api/login', { email: 'a@b.co', password: 'password1' });
-    const me = (await x.c('POST', '/api/billing/cancel', {})).d; assert.equal(new Date(me.user.sub.periodEnd).toISOString().slice(0, 10), '2027-03-31'); assert.ok(me.user.pro);
+    const me = (await x.c('POST', '/api/billing/cancel', { app: 'tower' })).d; assert.equal(new Date(me.user.apps.tower.sub.periodEnd).toISOString().slice(0, 10), '2027-03-31'); assert.ok(me.user.apps.tower.pro);
     x.st.t = Date.UTC(2027, 3, 1); await x.app.processDue(); assert.equal(x.st.charges.length, 2);
     await x.c('POST', '/api/login', { email: 'a@b.co', password: 'password1' }); assert.equal(await pro(x), false);
+  } finally { x.close(); }
+});
+test('앱마다 따로 판매: 결제·해지·AI·보관함이 섞이지 않음', async () => {
+  const x = await setup({ PRICE_SLEEP: '4900' }); try {
+    await x.join(); await x.buy('studio'); const r = await x.buy('sleep'); const a = r.d.user.apps;
+    assert.deepEqual([a.studio.pro, a.sleep.pro, a.tower.pro], [true, true, false]);
+    assert.deepEqual(x.st.charges.map(c => c.amount), [9900, 4900]); assert.notEqual(x.st.charges[0].customerKey, x.st.charges[1].customerKey); assert.match(x.st.charges[1].orderName, /교대잠/);
+    assert.equal((await x.c('POST', '/api/data/studio', { data: 1 })).s, 200); assert.equal((await x.c('POST', '/api/data/tower', { data: 1 })).s, 402);
+    assert.equal((await x.c('GET', '/api/youtube?handle=@abc')).s, 402);
+    await x.c('POST', '/api/ai', { app: 'studio', parts: 'hi' }); const m = (await x.c('GET', '/api/me')).d.user.apps; assert.deepEqual([m.studio.used, m.tower.used, m.studio.quota, m.tower.quota], [1, 0, 300, 2]);
+    assert.equal((await x.c('POST', '/api/billing/start', { app: 'kids' })).s, 400); assert.equal((await x.c('POST', '/api/billing/cancel', {})).s, 400);
+    await x.c('POST', '/api/billing/cancel', { app: 'studio' }); x.st.t = Date.UTC(2027, 1, 28, 4); await x.app.processDue();
+    assert.equal(x.st.charges.length, 3); assert.equal(x.st.charges[2].amount, 4900); // 해지한 스튜디오는 청구 없음
+  } finally { x.close(); }
+});
+test('정가를 올려도 기존 손님은 동의한 금액 그대로', async () => {
+  const x = await setup(); try {
+    await x.join(); await x.buy(); x.app.cfg.products.find(p => p.id === 'tower').price = 19900;
+    x.st.t = Date.UTC(2027, 1, 28, 4); await x.app.processDue(); assert.equal(x.st.charges[1].amount, 9900);
   } finally { x.close(); }
 });
 test('응답이 끊겨도 두 번 결제하지 않음', async () => {
@@ -85,7 +104,7 @@ test('응답이 끊겨도 두 번 결제하지 않음', async () => {
 test('첫 결제가 안 됐으면 나중에 몰래 청구하지 않음', async () => {
   const x = await setup(); try {
     await x.join(); x.st.mode = 'lost-unpaid'; await x.buy(); x.st.mode = 'ok'; x.st.t += 11 * 60000; await x.app.processDue();
-    assert.equal(x.st.charges.length, 1); assert.equal((await x.c('GET', '/api/me')).d.user.sub, null); assert.equal((await x.buy()).s, 200);
+    assert.equal(x.st.charges.length, 1); assert.equal((await x.c('GET', '/api/me')).d.user.apps.tower.sub, null); assert.equal((await x.buy()).s, 200);
   } finally { x.close(); }
 });
 test('거절: 첫 결제는 바로 종료, 갱신은 3번 후 종료', async () => {
@@ -98,7 +117,7 @@ test('거절: 첫 결제는 바로 종료, 갱신은 3번 후 종료', async () 
 });
 test('남의 카드 등록 결과는 거부 · 탈퇴 시 삭제', async () => {
   const x = await setup(); try {
-    await x.join(); const s = await x.c('POST', '/api/billing/start', {}); const y = x.client(); await x.join(y, 'c@d.co');
+    await x.join(); const s = await x.c('POST', '/api/billing/start', { app: 'tower' }); const y = x.client(); await x.join(y, 'c@d.co');
     assert.equal((await y('POST', '/api/billing/confirm', { authKey: 'ak', customerKey: s.d.customerKey })).s, 403);
     await x.buy(); assert.equal((await x.c('POST', '/api/delete-account', { password: 'no-no-no' })).s, 401);
     assert.equal((await x.c('POST', '/api/delete-account', { password: 'password1' })).s, 200);

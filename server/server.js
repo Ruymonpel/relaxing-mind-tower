@@ -7,6 +7,8 @@ const { DatabaseSync } = require('node:sqlite');
 const APP_DIR = path.join(__dirname, '..', 'app');
 const DAY = 86400000;
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
+// 앱마다 따로 파는 월 구독. 가격은 .env 의 PRICE_STUDIO 등으로 바꿈
+const PRODUCTS = { studio: ['쇼츠 드라마 스튜디오', 9900], tower: ['크리에이터 관제탑', 9900], sleep: ['교대잠', 3900] };
 class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 
 function readConfig(env) {
@@ -20,7 +22,7 @@ function readConfig(env) {
     tossClient: env.TOSS_CLIENT_KEY || '',
     tossSecret: env.TOSS_SECRET_KEY || '',
     encKey: env.BILLING_ENC_KEY || '',
-    price: Number(env.PRICE) || 9900,
+    products: Object.entries(PRODUCTS).map(([id, [name, price]]) => ({ id, name, price: Number(env['PRICE_' + id.toUpperCase()]) || price })),
     freeAi: Number(env.FREE_AI) || 10,
     proAi: Number(env.PRO_AI) || 300,
     dailyAi: Number(env.DAILY_AI_LIMIT) || 500,
@@ -44,9 +46,9 @@ function createApp(cfg, deps = {}) {
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
   CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE NOT NULL, pw TEXT NOT NULL, customer_key TEXT NOT NULL, created INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
-  CREATE TABLE IF NOT EXISTS subs(user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, billing_key TEXT NOT NULL, card TEXT, status TEXT NOT NULL, period_end INTEGER NOT NULL, anchor_day INTEGER NOT NULL, cancel_at_end INTEGER NOT NULL DEFAULT 0, retry_at INTEGER NOT NULL DEFAULT 0, fails INTEGER NOT NULL DEFAULT 0);
-  CREATE TABLE IF NOT EXISTS payments(order_id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, amount INTEGER NOT NULL, status TEXT NOT NULL, payment_key TEXT, error TEXT, created INTEGER NOT NULL, paid_at INTEGER);
-  CREATE TABLE IF NOT EXISTS usage(user_id INTEGER NOT NULL, month TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(user_id,month));
+  CREATE TABLE IF NOT EXISTS subs(user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, app TEXT NOT NULL, price INTEGER NOT NULL, billing_key TEXT NOT NULL, card TEXT, status TEXT NOT NULL, period_end INTEGER NOT NULL, anchor_day INTEGER NOT NULL, cancel_at_end INTEGER NOT NULL DEFAULT 0, retry_at INTEGER NOT NULL DEFAULT 0, fails INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user_id,app));
+  CREATE TABLE IF NOT EXISTS payments(order_id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, app TEXT NOT NULL, amount INTEGER NOT NULL, status TEXT NOT NULL, payment_key TEXT, error TEXT, created INTEGER NOT NULL, paid_at INTEGER);
+  CREATE TABLE IF NOT EXISTS usage(user_id INTEGER NOT NULL, app TEXT NOT NULL, month TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(user_id,app,month));
   CREATE TABLE IF NOT EXISTS daily(day TEXT PRIMARY KEY, n INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS data(user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, app TEXT NOT NULL, json TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(user_id,app));`);
   const get = (q, ...a) => db.prepare(q).get(...a), run = (q, ...a) => db.prepare(q).run(...a), all = (q, ...a) => db.prepare(q).all(...a);
@@ -84,20 +86,27 @@ function createApp(cfg, deps = {}) {
   }
   function tokenOf(req) { const m = /(?:^|;\s*)rm_sid=([0-9a-f]{64})/.exec(req.headers.cookie || ''); return m && sha(m[1]); }
   function userOf(req) { const t = tokenOf(req); return t && get('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>?', t, now()); }
-  const subOf = id => get('SELECT * FROM subs WHERE user_id=?', id);
+  const subOf = (id, app) => get('SELECT * FROM subs WHERE user_id=? AND app=?', id, app);
+  const productOf = app => { const p = cfg.products.find(x => x.id === app); if (!p) throw new HttpError(400, '판매하는 앱이 아닙니다'); return p; };
+  const customerKey = (u, app) => u.customer_key + '-' + app; // 앱마다 카드 등록이 따로
   // 갱신 결제가 실패해도 3일 동안은 다시 시도하면서 이용을 유지
   const isPro = s => !!s && (s.status === 'active' || s.status === 'past_due') && now() < s.period_end + 3 * DAY;
   const month = () => kst(now()).slice(0, 7);
   function meJson(u) {
-    const base = { payReady: cfg.payReady, testMode: cfg.payReady && !/^live_/.test(cfg.tossSecret), aiReady: !!cfg.geminiKey, price: cfg.price, freeAi: cfg.freeAi, proAi: cfg.proAi, bizInfo: cfg.bizInfo, contact: cfg.contact };
+    const base = { payReady: cfg.payReady, testMode: cfg.payReady && !/^live_/.test(cfg.tossSecret), aiReady: !!cfg.geminiKey, products: cfg.products, freeAi: cfg.freeAi, proAi: cfg.proAi, bizInfo: cfg.bizInfo, contact: cfg.contact };
     if (!u) return { ...base, user: null };
-    const s = subOf(u.id), pro = isPro(s);
-    return { ...base, user: { email: u.email, pro, used: get('SELECT n FROM usage WHERE user_id=? AND month=?', u.id, month())?.n || 0, quota: pro ? cfg.proAi : cfg.freeAi, sub: s ? { status: s.status, periodEnd: s.period_end, cancelAtEnd: !!s.cancel_at_end, card: s.card } : null } };
+    const apps = {};
+    for (const { id } of cfg.products) {
+      const s = subOf(u.id, id), pro = isPro(s);
+      apps[id] = { pro, used: get('SELECT n FROM usage WHERE user_id=? AND app=? AND month=?', u.id, id, month())?.n || 0, quota: pro ? cfg.proAi : cfg.freeAi, sub: s ? { status: s.status, price: s.price, periodEnd: s.period_end, cancelAtEnd: !!s.cancel_at_end, card: s.card } : null };
+    }
+    return { ...base, user: { email: u.email, apps } };
   }
 
   // ── AI 대행 ──
   async function ai(u, body) {
     if (!cfg.geminiKey) throw new HttpError(503, 'AI가 아직 준비되지 않았습니다');
+    const { id: app } = productOf(body.app);
     const parts = typeof body.parts === 'string' ? [{ text: body.parts }] : body.parts;
     if (!Array.isArray(parts) || !parts.length || parts.length > 4) throw new HttpError(400, '잘못된 요청입니다');
     let len = 0, imgs = 0;
@@ -109,11 +118,11 @@ function createApp(cfg, deps = {}) {
     });
     if (len > 40000) throw new HttpError(413, '내용이 너무 깁니다');
     limit('ai:' + u.id, 10, 60000);
-    const m = month(), day = kst(now()).slice(0, 10), pro = isPro(subOf(u.id)), quota = pro ? cfg.proAi : cfg.freeAi;
-    if ((get('SELECT n FROM usage WHERE user_id=? AND month=?', u.id, m)?.n || 0) >= quota) throw new HttpError(402, pro ? `이번 달 AI ${quota}회를 모두 썼습니다` : `무료 AI ${quota}회를 모두 썼습니다. PRO로 바꾸면 월 ${cfg.proAi}회까지 쓸 수 있습니다`);
+    const m = month(), day = kst(now()).slice(0, 10), pro = isPro(subOf(u.id, app)), quota = pro ? cfg.proAi : cfg.freeAi;
+    if ((get('SELECT n FROM usage WHERE user_id=? AND app=? AND month=?', u.id, app, m)?.n || 0) >= quota) throw new HttpError(402, pro ? `이번 달 AI ${quota}회를 모두 썼습니다` : `무료 AI ${quota}회를 모두 썼습니다. 구독하면 월 ${cfg.proAi}회까지 쓸 수 있습니다`);
     if ((get('SELECT n FROM daily WHERE day=?', day)?.n || 0) >= cfg.dailyAi) throw new HttpError(503, '오늘 AI 사용이 몰려 마감됐습니다. 내일 다시 이용해 주세요');
     // 먼저 차감하고, 실패하면 돌려줌 (동시에 여러 번 눌러도 한도를 넘지 않음)
-    const add = d => { run('INSERT INTO usage VALUES(?,?,1) ON CONFLICT DO UPDATE SET n=n+?', u.id, m, d); run('INSERT INTO daily VALUES(?,1) ON CONFLICT DO UPDATE SET n=n+?', day, d); };
+    const add = d => { run('INSERT INTO usage VALUES(?,?,?,1) ON CONFLICT DO UPDATE SET n=n+?', u.id, app, m, d); run('INSERT INTO daily VALUES(?,1) ON CONFLICT DO UPDATE SET n=n+?', day, d); };
     add(1);
     try {
       const payload = { contents: [{ role: 'user', parts: clean }], generationConfig: { temperature: 0.7, maxOutputTokens: 16384, ...(body.json ? { responseMimeType: 'application/json' } : {}) } };
@@ -162,7 +171,7 @@ function createApp(cfg, deps = {}) {
       // 첫 결제가 안 된 게 확인되면 나중에 몰래 청구하지 않고 끝냄 (손님이 다시 신청)
       if (s.status === 'pending') return finish(p, 'failed', { message: '첫 결제가 완료되지 않았습니다' });
     }
-    const r = await toss('POST', '/v1/billing/' + encodeURIComponent(unseal(s.billing_key)), { customerKey: u.customer_key, amount: p.amount, orderId: p.order_id, orderName: 'Relaxing Mind PRO 1개월', customerEmail: u.email }, p.order_id);
+    const r = await toss('POST', '/v1/billing/' + encodeURIComponent(unseal(s.billing_key)), { customerKey: customerKey(u, s.app), amount: p.amount, orderId: p.order_id, orderName: productOf(s.app).name + ' 1개월', customerEmail: u.email }, p.order_id);
     if (isPaid(r, p)) return finish(p, 'paid', r.d);
     // 4xx만 확실한 거절. 시간 초과·5xx·중복 처리 중은 다음 점검 때 조회로 확인
     if (r.status >= 400 && r.status < 500 && ![408, 409, 429].includes(r.status) && !(r.status === 401 && s.status !== 'pending') && !/ALREADY|IDEMPOTENT/.test(r.d.code || '')) return finish(p, 'failed', r.d);
@@ -178,66 +187,68 @@ function createApp(cfg, deps = {}) {
     if (busy.has(id)) throw new HttpError(409, '결제를 처리하고 있습니다. 잠시 후 확인해 주세요');
     busy.add(id); try { return await fn(); } finally { busy.delete(id); }
   }
-  async function bill(u) { // 현재 구독 상태에 맞게 한 번 청구하고 상태를 바꿈
-    const s = subOf(u.id);
-    let p = get("SELECT * FROM payments WHERE user_id=? AND status='pending'", u.id); const retry = !!p;
+  async function bill(u, app) { // 현재 구독 상태에 맞게 한 번 청구하고 상태를 바꿈
+    const s = subOf(u.id, app);
+    let p = get("SELECT * FROM payments WHERE user_id=? AND app=? AND status='pending'", u.id, app); const retry = !!p;
     if (!p) {
       const id = `rm-${u.id}-${crypto.randomBytes(9).toString('hex')}`;
-      run("INSERT INTO payments(order_id,user_id,amount,status,created) VALUES(?,?,?,'pending',?)", id, u.id, cfg.price, now());
+      run("INSERT INTO payments(order_id,user_id,app,amount,status,created) VALUES(?,?,?,?,'pending',?)", id, u.id, app, s.price, now());
       p = get('SELECT * FROM payments WHERE order_id=?', id);
     }
     const res = await charge(u, s, p, retry);
     if (res === 'paid') {
       const from = s.status === 'pending' || now() > s.period_end + 3 * DAY ? now() : s.period_end;
-      run("UPDATE subs SET status='active', period_end=?, fails=0, retry_at=0 WHERE user_id=?", addMonth(from, s.anchor_day), u.id);
+      run("UPDATE subs SET status='active', period_end=?, fails=0, retry_at=0 WHERE user_id=? AND app=?", addMonth(from, s.anchor_day), u.id, app);
     } else if (res === 'failed') {
       const fails = s.fails + 1;
-      if (s.status === 'pending' || fails >= 3) run('DELETE FROM subs WHERE user_id=?', u.id);
-      else run("UPDATE subs SET status='past_due', fails=?, retry_at=? WHERE user_id=?", fails, now() + DAY, u.id);
-    } else run('UPDATE subs SET retry_at=? WHERE user_id=?', now() + 10 * 60000, u.id);
+      if (s.status === 'pending' || fails >= 3) run('DELETE FROM subs WHERE user_id=? AND app=?', u.id, app);
+      else run("UPDATE subs SET status='past_due', fails=?, retry_at=? WHERE user_id=? AND app=?", fails, now() + DAY, u.id, app);
+    } else run('UPDATE subs SET retry_at=? WHERE user_id=? AND app=?', now() + 10 * 60000, u.id, app);
     return res;
   }
-  async function subscribe(u, authKey) {
+  async function subscribe(u, app, authKey) {
+    const product = productOf(app);
     if (!cfg.payReady) throw new HttpError(503, '결제가 아직 준비되지 않았습니다');
     if (typeof authKey !== 'string' || !authKey || authKey.length > 400) throw new HttpError(400, '카드 등록 정보가 없습니다');
     return locked(u.id, async () => {
-      if (subOf(u.id)) throw new HttpError(409, '이미 구독 중이거나 결제를 확인하고 있습니다');
-      const r = await toss('POST', '/v1/billing/authorizations/issue', { authKey, customerKey: u.customer_key });
+      if (subOf(u.id, app)) throw new HttpError(409, '이미 구독 중이거나 결제를 확인하고 있습니다');
+      const r = await toss('POST', '/v1/billing/authorizations/issue', { authKey, customerKey: customerKey(u, app) });
       if (!r.ok || !r.d.billingKey) throw new HttpError(402, '카드 등록에 실패했습니다: ' + (r.d.message || '다시 시도해 주세요'));
       const card = [r.d.cardCompany, r.d.card?.number || r.d.cardNumber].filter(Boolean).join(' ').slice(0, 60);
-      run("INSERT INTO subs(user_id,billing_key,card,status,period_end,anchor_day) VALUES(?,?,?,'pending',0,?)", u.id, seal(r.d.billingKey), card, Number(kst(now()).slice(8, 10)));
-      const res = await bill(u);
-      if (res === 'failed') throw new HttpError(402, '결제가 거절됐습니다: ' + (get('SELECT error FROM payments WHERE user_id=? ORDER BY created DESC, rowid DESC', u.id)?.error || ''));
+      run("INSERT INTO subs(user_id,app,price,billing_key,card,status,period_end,anchor_day) VALUES(?,?,?,?,?,'pending',0,?)", u.id, app, product.price, seal(r.d.billingKey), card, Number(kst(now()).slice(8, 10)));
+      const res = await bill(u, app);
+      if (res === 'failed') throw new HttpError(402, '결제가 거절됐습니다: ' + (get('SELECT error FROM payments WHERE user_id=? AND app=? ORDER BY created DESC, rowid DESC', u.id, app)?.error || ''));
       return { pending: res === 'unknown', ...meJson(u) };
     });
   }
-  async function cancel(u) {
+  async function cancel(u, app) {
+    productOf(app);
     return locked(u.id, async () => {
-      const s = subOf(u.id);
+      const s = subOf(u.id, app);
       if (!s) throw new HttpError(400, '구독 중이 아닙니다');
-      if (get("SELECT 1 FROM payments WHERE user_id=? AND status='pending'", u.id)) throw new HttpError(409, '결제 결과를 확인하고 있습니다. 10분쯤 뒤 다시 해지해 주세요');
-      if (s.status === 'past_due') run('DELETE FROM subs WHERE user_id=?', u.id);
-      else run('UPDATE subs SET cancel_at_end=1 WHERE user_id=?', u.id);
+      if (get("SELECT 1 FROM payments WHERE user_id=? AND app=? AND status='pending'", u.id, app)) throw new HttpError(409, '결제 결과를 확인하고 있습니다. 10분쯤 뒤 다시 해지해 주세요');
+      if (s.status === 'past_due') run('DELETE FROM subs WHERE user_id=? AND app=?', u.id, app);
+      else run('UPDATE subs SET cancel_at_end=1 WHERE user_id=? AND app=?', u.id, app);
       return meJson(u);
     });
   }
   async function processDue() {
     if (!cfg.payReady) return;
-    for (const { user_id: id } of all('SELECT user_id FROM subs WHERE period_end<=? AND retry_at<=?', now(), now())) {
+    for (const { user_id: id, app } of all('SELECT user_id, app FROM subs WHERE period_end<=? AND retry_at<=?', now(), now())) {
       try {
         await locked(id, async () => {
-          const s = subOf(id); if (!s || s.period_end > now() || s.retry_at > now()) return;
-          if (s.cancel_at_end) { run('DELETE FROM subs WHERE user_id=?', id); return; }
-          await bill(get('SELECT * FROM users WHERE id=?', id));
+          const s = subOf(id, app); if (!s || s.period_end > now() || s.retry_at > now()) return;
+          if (s.cancel_at_end) { run('DELETE FROM subs WHERE user_id=? AND app=?', id, app); return; }
+          await bill(get('SELECT * FROM users WHERE id=?', id), app);
         });
-      } catch (e) { console.error('[renew]', id, e.message); }
+      } catch (e) { console.error('[renew]', id, app, e.message); }
     }
   }
 
   // ── 유튜브 공개 숫자 ──
   const ytCache = new Map();
   async function youtube(u, handle) {
-    if (!isPro(subOf(u.id))) throw new HttpError(402, '유튜브 자동 불러오기는 PRO 기능입니다');
+    if (!isPro(subOf(u.id, 'tower'))) throw new HttpError(402, '유튜브 자동 불러오기는 관제탑 구독 기능입니다');
     if (!cfg.youtubeKey) throw new HttpError(503, '유튜브 연동이 아직 준비되지 않았습니다');
     const h = String(handle || '').trim().replace(/^https?:\/\/(www\.|m\.)?youtube\.com\//, '').replace(/^@/, '').split(/[/?]/)[0];
     if (!/^[\p{L}\p{N}._·-]{2,60}$/u.test(h)) throw new HttpError(400, '채널 핸들을 @이름 형식으로 적어 주세요');
@@ -252,7 +263,6 @@ function createApp(cfg, deps = {}) {
   }
 
   // ── 주소 ──
-  const APPS = ['studio', 'tower', 'sleep', 'game', 'kids'];
   async function api(req, res, url, body, ip) {
     const key = req.method + ' ' + url.pathname, u = userOf(req);
     if (key === 'GET /api/me') return meJson(u);
@@ -291,18 +301,19 @@ function createApp(cfg, deps = {}) {
     if (key === 'GET /api/youtube') return youtube(u, url.searchParams.get('handle'));
     if (key === 'POST /api/billing/start') {
       if (!cfg.payReady) throw new HttpError(503, '결제가 아직 준비되지 않았습니다');
-      if (subOf(u.id)) throw new HttpError(409, '이미 구독 중이거나 결제를 확인하고 있습니다');
-      return { clientKey: cfg.tossClient, customerKey: u.customer_key, email: u.email, successUrl: cfg.baseUrl + '/app/?billing=success', failUrl: cfg.baseUrl + '/app/?billing=fail' };
+      const { id: app } = productOf(body.app), back = `${cfg.baseUrl}/app/${app}/?billing=`;
+      if (subOf(u.id, app)) throw new HttpError(409, '이미 구독 중이거나 결제를 확인하고 있습니다');
+      return { clientKey: cfg.tossClient, customerKey: customerKey(u, app), email: u.email, successUrl: back + 'success', failUrl: back + 'fail' };
     }
-    if (key === 'POST /api/billing/confirm') { if (body.customerKey !== u.customer_key) throw new HttpError(403, '카드를 등록한 계정과 로그인한 계정이 다릅니다'); return subscribe(u, body.authKey); }
-    if (key === 'POST /api/billing/cancel') return cancel(u);
-    if (key === 'POST /api/billing/resume') return locked(u.id, async () => { run('UPDATE subs SET cancel_at_end=0 WHERE user_id=? AND period_end>?', u.id, now()); return meJson(u); });
-    if (key === 'GET /api/billing/history') return { list: all('SELECT order_id AS orderId, amount, status, created, paid_at AS paidAt FROM payments WHERE user_id=? ORDER BY created DESC LIMIT 24', u.id) };
+    if (key === 'POST /api/billing/confirm') { const p = cfg.products.find(x => customerKey(u, x.id) === body.customerKey); if (!p) throw new HttpError(403, '카드를 등록한 계정과 로그인한 계정이 다릅니다'); return subscribe(u, p.id, body.authKey); }
+    if (key === 'POST /api/billing/cancel') return cancel(u, body.app);
+    if (key === 'POST /api/billing/resume') return locked(u.id, async () => { run('UPDATE subs SET cancel_at_end=0 WHERE user_id=? AND app=? AND period_end>?', u.id, productOf(body.app).id, now()); return meJson(u); });
+    if (key === 'GET /api/billing/history') return { list: all('SELECT order_id AS orderId, app, amount, status, created, paid_at AS paidAt FROM payments WHERE user_id=? ORDER BY created DESC LIMIT 24', u.id) };
     const m = /^\/api\/data\/(\w+)$/.exec(url.pathname);
-    if (m && APPS.includes(m[1])) {
+    if (m && cfg.products.some(p => p.id === m[1])) {
       if (req.method === 'GET') { const r = get('SELECT json,updated FROM data WHERE user_id=? AND app=?', u.id, m[1]); return r ? { data: JSON.parse(r.json), updated: r.updated } : { data: null }; }
       if (req.method === 'POST') {
-        if (!isPro(subOf(u.id))) throw new HttpError(402, '기기 간 보관은 PRO 기능입니다');
+        if (!isPro(subOf(u.id, m[1]))) throw new HttpError(402, '기기 간 보관은 구독 기능입니다');
         run('INSERT INTO data VALUES(?,?,?,?) ON CONFLICT DO UPDATE SET json=excluded.json, updated=excluded.updated', u.id, m[1], JSON.stringify(body.data ?? null), now());
         return { updated: now() };
       }
@@ -354,7 +365,7 @@ function createApp(cfg, deps = {}) {
     if (!u) return null;
     run('UPDATE users SET pw=? WHERE id=?', await hashPw(pw), u.id); run('DELETE FROM sessions WHERE user_id=?', u.id); return pw;
   }
-  return { server, db, processDue, resetPassword, addMonth };
+  return { server, db, cfg, processDue, resetPassword, addMonth };
 }
 
 module.exports = { createApp, readConfig };
