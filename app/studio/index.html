@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>쇼츠 드라마 스튜디오</title>
+<meta name="description" content="컷마다 주인공 얼굴이 바뀌지 않게. AI 쇼츠 드라마 프롬프트와 자막 편집을 한곳에서.">
+<meta name="theme-color" content="#0d1117">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../rm.css">
+<script src="../rm.js"></script>
+<style>
+  :root {
+    --bg:#0d1117; --surface:#161b22; --surface2:#1c2230; --border:#30363d;
+    --accent:#58a6ff; --accent2:#3fb950; --accent3:#d2a8ff; --accent4:#ffa657; --danger:#f85149; --pink:#f778ba;
+    --text:#e6edf3; --text2:#8b949e; --text3:#6e7681;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:'Noto Sans KR',sans-serif; min-height:100vh; overflow-x:hidden; }
+  button { font-family:inherit; }
+  .mono { font-family:'JetBrains Mono',monospace; }
+
+  .topbar { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 20px; min-height:56px; background:var(--surface); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:100; flex-wrap:wrap; }
+  .logo { display:flex; align-items:center; gap:8px; font-weight:700; font-size:15px; }
+  .logo .dot { width:8px; height:8px; border-radius:50%; background:var(--pink); box-shadow:0 0 8px var(--pink); }
+  .pill { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; text-decoration:none; border:1px solid; }
+  .pill-blue { background:rgba(88,166,255,.12); border-color:rgba(88,166,255,.35); color:var(--accent); }
+  .pill-green { background:rgba(63,185,80,.12); border-color:rgba(63,185,80,.35); color:var(--accent2); }
+  .pill-red { background:rgba(248,81,73,.12); border-color:rgba(248,81,73,.35); color:var(--danger); }
+
+  .tabs { display:flex; padding:0 20px; background:var(--surface); border-bottom:1px solid var(--border); overflow-x:auto; }
+  .tab { padding:13px 16px; font-size:13px; color:var(--text2); cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap; }
+  .tab.active { color:var(--text); border-bottom-color:var(--pink); font-weight:600; }
+
+  .main { max-width:1100px; margin:0 auto; padding:20px 16px 60px; }
+  .panel { display:none; }
+  .panel.active { display:block; }
+  .h2 { font-size:15px; font-weight:700; margin:22px 0 10px; }
+  .h2:first-child { margin-top:0; }
+  .muted { color:var(--text2); font-size:12px; line-height:1.7; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:12px; }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:12px; }
+  .notice { border:1px solid rgba(247,120,186,.35); background:rgba(247,120,186,.07); border-radius:10px; padding:12px 14px; font-size:12px; line-height:1.75; color:var(--text2); margin-bottom:16px; }
+  .notice b { color:var(--text); }
+  .warn { border-color:rgba(255,166,87,.4); background:rgba(255,166,87,.08); }
+
+  label.lbl { display:block; font-size:12px; color:var(--text2); margin:10px 0 4px; }
+  .input, .ta, select { width:100%; padding:8px 10px; border-radius:6px; border:1px solid var(--border); background:var(--surface2); color:var(--text); font-size:13px; font-family:inherit; outline:none; }
+  .input:focus, .ta:focus { border-color:var(--accent); }
+  .ta { min-height:80px; resize:vertical; line-height:1.6; }
+  .btn { padding:8px 14px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; border:1px solid transparent; }
+  .btn-primary { background:var(--accent); color:#0d1117; }
+  .btn-pink { background:var(--pink); color:#0d1117; }
+  .btn-green { background:var(--accent2); color:#0d1117; }
+  .btn-ghost { background:var(--surface2); color:var(--text); border-color:var(--border); }
+  .btn-red { background:rgba(248,81,73,.12); color:var(--danger); border-color:rgba(248,81,73,.35); }
+  .btn:disabled { opacity:.5; cursor:wait; }
+  .btn { transition:filter .12s, transform .08s, background .2s; }
+  .btn:hover:not(:disabled) { filter:brightness(1.1); }
+  .btn:active:not(:disabled) { filter:brightness(.75); transform:scale(.96); }
+  .btn.saved { background:var(--accent2) !important; color:#0d1117 !important; border-color:var(--accent2) !important; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .row > .grow { flex:1 1 160px; min-width:0; }
+
+  .char-img { width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:8px; background:var(--surface2); border:1px dashed var(--border); display:flex; align-items:center; justify-content:center; color:var(--text3); font-size:12px; overflow:hidden; }
+  .char-img img { width:100%; height:100%; object-fit:cover; }
+  .char-top { display:grid; grid-template-columns:120px 1fr; gap:12px; }
+
+  .cut { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px; margin-bottom:12px; }
+  .cut-head { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; }
+  .cut-no { font-weight:900; color:var(--pink); }
+  .tag { font-size:11px; padding:2px 8px; border-radius:4px; background:var(--surface2); color:var(--text2); }
+  .prompt { white-space:pre-wrap; font-family:'JetBrains Mono',monospace; font-size:12px; line-height:1.65; color:var(--text); background:var(--surface2); border-radius:8px; padding:12px; margin:8px 0; word-break:break-word; max-height:300px; overflow:auto; }
+  .kv { font-size:12px; color:var(--text2); line-height:1.7; margin:4px 0; }
+  .kv b { color:var(--text); }
+  .check { color:var(--accent4); }
+
+  .ep-item { display:flex; gap:10px; align-items:center; justify-content:space-between; padding:10px 12px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px; background:var(--surface); flex-wrap:wrap; }
+  .ep-item b { font-size:14px; }
+
+  .editor { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:16px; align-items:start; }
+  .stage { position:sticky; top:72px; }
+  .stage canvas { width:100%; aspect-ratio:9/16; background:#000; border-radius:10px; border:1px solid var(--border); display:block; }
+  .clip { border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:10px; background:var(--surface); }
+  .clip-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+  .clip-grid label { font-size:11px; color:var(--text2); display:block; margin-bottom:3px; }
+  .total { font-family:'JetBrains Mono',monospace; font-size:13px; }
+  .ok { color:var(--accent2); } .bad { color:var(--danger); }
+  .progress { height:6px; background:var(--surface2); border-radius:3px; overflow:hidden; margin-top:8px; }
+  .progress > div { height:100%; width:0; background:var(--pink); }
+
+  .toast { position:fixed; bottom:20px; right:16px; left:16px; margin-left:auto; max-width:420px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:12px 16px; font-size:13px; opacity:0; transform:translateY(8px); transition:all .3s; pointer-events:none; z-index:200; }
+  .toast.show { opacity:1; transform:translateY(0); }
+
+  @media (max-width:760px){
+    .editor { grid-template-columns:1fr; }
+    .stage { position:static; max-width:280px; margin:0 auto; }
+    .clip-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
+  @media (max-width:600px){
+    .topbar, .tabs { padding-left:16px; padding-right:16px; }
+    .char-top { grid-template-columns:96px 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo"><div class="dot"></div>쇼츠 드라마 스튜디오</div>
+  <div class="row">
+    <button type="button" class="pill pill-green" data-rm-account>로그인</button>
+    <a class="pill pill-blue" href="../">홈</a>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="cast" onclick="switchTab('cast')">👥 주인공</div>
+  <div class="tab" data-tab="gen" onclick="switchTab('gen')">🎬 컷 프롬프트</div>
+  <div class="tab" data-tab="eps" onclick="switchTab('eps')">📚 저장된 화</div>
+  <div class="tab" data-tab="edit" onclick="switchTab('edit')">✂️ 편집기</div>
+</div>
+
+<div class="main">
+
+<!-- ===== 주인공 ===== -->
+<div class="panel active" id="panel-cast">
+  <div class="notice">
+    <b>Flow에서 원하는 영상이 잘 안 나오는 가장 큰 이유는 컷마다 인물·장소 묘사가 조금씩 달라지기 때문입니다.</b>
+    여기 적은 외모 설명은 모든 컷 프롬프트에 <b>글자 하나 바꾸지 않고 그대로</b> 들어갑니다. 주인공 이미지를 올리고 「AI로 외모 설명 만들기」를 누른 뒤, 틀린 부분만 고쳐 주세요.
+    이미지는 이 브라우저에만 저장되고, 설명을 만들 때만 AI 서버(Google)로 전송됩니다.
+  </div>
+  <div class="grid2" id="cast"></div>
+
+  <div class="h2">📏 채널 규칙 (모든 화에 적용)</div>
+  <div class="card">
+    <div class="muted" style="margin-bottom:8px">장르를 고르면 그 장르에 맞는 규칙이 채워집니다. 내 채널에 맞게 자유롭게 고치세요.</div>
+    <div class="row"><div class="grow"><label class="lbl" for="ch-name">채널 이름</label><input class="input" id="ch-name" placeholder="예: 달콤극장"></div>
+    <div class="grow"><label class="lbl" for="genre">장르</label><select id="genre" onchange="pickGenre()"></select></div></div>
+    <textarea class="ta" id="rules" style="min-height:150px;margin-top:10px"></textarea>
+    <div class="row" style="margin-top:8px;justify-content:flex-end"><button class="btn btn-primary" onclick="saveRules(this)">💾 저장</button></div>
+  </div>
+</div>
+
+<!-- ===== 컷 프롬프트 ===== -->
+<div class="panel" id="panel-gen">
+  <div class="notice">
+    <b>AI 기획자</b>가 이번 편 내용을 8초 컷 3개로 나누고, Flow(Veo)에 그대로 붙여넣을 영어 프롬프트와 자막을 만듭니다.
+    컷이 마음에 안 들게 나오면 그 컷 아래 「이 컷 다시 쓰기」에 무엇이 잘못 나왔는지 적으세요. 그 문제를 고친 프롬프트를 다시 씁니다.
+  </div>
+  <div class="card">
+    <div class="row">
+      <div class="grow"><label class="lbl">편 이름</label><input class="input" id="g-ep" placeholder="예: 7화①"></div>
+      <div class="grow"><label class="lbl">이번 화 공통 장소·의상·시간대 (모든 컷에 똑같이 들어감)</label><input class="input" id="g-set" placeholder="예: 고급 호텔 라운지, 밤, 여주는 흰 블라우스, 남주는 검은 정장"></div>
+    </div>
+    <label class="lbl">이번 편에서 일어나는 일 (직접 쓰는 이야기)</label>
+    <textarea class="ta" id="g-story" placeholder="예: 약혼자 엄마가 여주를 불러 돈봉투를 내민다. 여주는 봉투를 돌려주며 거절한다. 문 밖에서 남주가 이 대화를 다 듣고 있었다."></textarea>
+    <label class="lbl">꼭 넣을 대사 (선택 · 한 줄에 하나)</label>
+    <textarea class="ta" id="g-lines" style="min-height:60px" placeholder="예: 저, 그렇게 싸지 않아요."></textarea>
+    <div class="row" style="margin-top:12px">
+      <button class="btn btn-pink" id="g-btn" onclick="generateEpisode()">🧠 컷 프롬프트 만들기</button>
+      <span class="muted" id="g-status"></span>
+    </div>
+  </div>
+  <div id="g-result"></div>
+</div>
+
+<!-- ===== 저장된 화 ===== -->
+<div class="panel" id="panel-eps">
+  <div class="notice">만든 편은 이 기기에 저장됩니다. 다른 기기에서도 쓰려면 「내 계정」에서 보관함에 올리세요. 「편집기로」를 누르면 자막이 편집기에 자동으로 채워집니다.</div>
+  <div id="ep-list"></div>
+</div>
+
+<!-- ===== 편집기 ===== -->
+<div class="panel" id="panel-edit">
+  <div class="notice">
+    Flow에서 받은 클립 3개를 넣으면 채널 규칙대로 편집합니다: <b>첫 장면 얼굴 확대 + 위쪽 훅 자막 → 아래쪽 대사 자막 → 끝 자막 후 페이드 없이 끊기</b>, 총 20~25초.
+    영상은 이 컴퓨터 안에서만 처리되고 어디에도 업로드되지 않습니다. 만들 때는 실제 길이만큼(약 25초) 재생하며 녹화하니 <b>이 탭을 화면에 띄워 둔 채</b> 기다려 주세요.
+  </div>
+  <div class="editor">
+    <div>
+      <div class="card">
+        <div class="row">
+          <div class="grow"><label class="lbl">불러올 편</label><select id="e-ep" onchange="fillFromEpisode()"></select></div>
+          <div class="grow"><label class="lbl">화질</label><select id="e-res"><option value="1080">1080×1920 (업로드용)</option><option value="720">720×1280 (컴퓨터가 느릴 때)</option></select></div>
+        </div>
+        <label class="lbl">첫 1초 훅 자막 (위쪽 · "흰 줄 / 노란 줄")</label>
+        <input class="input" id="e-hook" placeholder="약혼자 엄마가 나를 불렀다 / 떠나라고?">
+        <label class="lbl">끝 자막 (아래쪽 · "흰 줄 / 노란 줄")</label>
+        <input class="input" id="e-end" placeholder="그녀가 내민 봉투, / 정말 떠나야 할까?">
+        <div class="row" style="margin-top:8px">
+          <div class="grow"><label class="lbl">훅 자막·얼굴 확대 시간(초)</label><input class="input" id="e-hookdur" type="number" step="0.1" value="1.5"></div>
+          <div class="grow"><label class="lbl">끝 자막 시간(마지막 n초)</label><input class="input" id="e-enddur" type="number" step="0.1" value="3"></div>
+          <div class="grow"><label class="lbl">첫 장면 확대 배율</label><input class="input" id="e-zoom" type="number" step="0.05" value="1.3"></div>
+        </div>
+      </div>
+      <div id="clips"></div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <div class="total" id="e-total">총 길이: -</div>
+          <div class="row">
+            <button class="btn btn-ghost" id="e-prev" onclick="runTimeline(false)">▶ 미리보기</button>
+            <button class="btn btn-pink" id="e-rec" onclick="runTimeline(true)">🎬 영상 만들기</button>
+            <button class="btn btn-red" id="e-stop" onclick="stopTimeline()" style="display:none">■ 멈춤</button>
+          </div>
+        </div>
+        <div class="progress"><div id="e-prog"></div></div>
+        <div class="muted" id="e-out" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:4px">📝 업로드 준비 — 제목 · 설명 · 썸네일</div>
+        <div class="muted">위 자막과 아래 줄거리로 제목 후보 3개와 설명란을 만들고, 완성 영상의 첫 장면·끝 장면을 썸네일 사진으로 저장합니다.</div>
+        <div class="row" style="margin-top:6px">
+          <div class="grow"><label class="lbl" for="e-name">편 이름</label><input class="input" id="e-name" placeholder="예: 6화③"></div>
+        </div>
+        <label class="lbl" for="e-story">이번 편 줄거리 (한두 줄)</label>
+        <textarea class="ta" id="e-story" style="min-height:60px" placeholder="예: 서아가 유라 엄마의 돈봉투를 돌려주고 나오자, 비 오는 호텔 앞에서 도윤이 우산을 들고 기다리고 있었다."></textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="btn btn-pink" id="e-meta-btn" onclick="genMeta()">🧠 제목·설명 만들기</button>
+          <button class="btn btn-ghost" onclick="saveThumb('first')">🖼 첫 장면 썸네일</button>
+          <button class="btn btn-ghost" onclick="saveThumb('end')">🖼 끝 장면 썸네일</button>
+        </div>
+        <div id="e-meta" style="margin-top:12px"></div>
+        <div id="e-thumb" style="margin-top:12px"></div>
+      </div>
+    </div>
+    <div class="stage">
+      <canvas id="stage" width="540" height="960"></canvas>
+      <div class="muted" style="margin-top:6px;text-align:center">미리보기 화면 (9:16)</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════ 저장 ═══════════
+const ST_KEY='rmp_studio_v1';
+// 장르별 기본 규칙: look 은 영어 프롬프트에, mood 는 기획 규칙에 들어감
+const GENRES={
+  romance:{name:'로맨스',mood:'한국 로맨스 드라마. 설렘, 오해, 재회, 비밀이 있는 관계.',look:'a Korean romance drama',light:'warm natural light, gentle film grain'},
+  revenge:{name:'복수·반전',mood:'당하던 사람이 진실을 드러내는 통쾌한 반전극. 폭력 장면은 넣지 않는다.',look:'a tense Korean revenge drama',light:'cool contrasty light, deep shadows, subtle film grain'},
+  mystery:{name:'미스터리',mood:'작은 단서 하나가 의심을 키우는 이야기. 잔인한 장면은 넣지 않는다.',look:'a quiet Korean mystery drama',light:'dim moody light, muted colors, subtle film grain'},
+  family:{name:'가족·감동',mood:'가족 사이의 말하지 못한 마음과 화해. 억지 눈물은 피한다.',look:'a heartfelt Korean family drama',light:'soft afternoon light, warm homely colors'},
+  office:{name:'직장 공감',mood:'회사에서 누구나 겪는 순간을 짧고 웃기게. 특정 회사나 사람을 비하하지 않는다.',look:'a light Korean office comedy drama',light:'bright clean office daylight'}
+};
+function rulesFor(g){return `쇼츠 규칙
+1. 길이 20~25초. 8초 컷 3개(24초)가 기본.
+2. 첫 1초 = 얼굴 클로즈업 + 한 줄 자막 + 궁금해지는 질문.
+3. 끝 → 처음 루프. 끝 자막은 첫 장면의 질문을 다시 부르는 문장. 페이드아웃 없이 바로 끊는다.
+4. 자막: 훅은 위쪽 두 줄(흰+노랑), 대사는 아래 작은 흰 글씨, 끝 자막은 아래쪽 두 줄(흰+노랑).
+제목은 훅 자막과 같은 상황을 담고, 설명 끝에는 답하기 쉬운 A/B 댓글 질문을 넣는다.
+분위기: ${GENRES[g].mood} 실사 느낌.`;}
+const DEFAULT_RULES=rulesFor('romance');
+
+function lsGet(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}
+function lsSet(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k);return true;}catch(e){return false;}}
+function defaultState(){
+  return {
+    channel:'', genre:'romance', rules:DEFAULT_RULES,
+    cast:[
+      {id:'female',label:'여주인공',name:'',desc:'',voice:'',img:''},
+      {id:'male',label:'남주인공',name:'',desc:'',voice:'',img:''},
+      {id:'extra',label:'조연 (선택)',name:'',desc:'',voice:'',img:''}
+    ],
+    episodes:[]
+  };
+}
+let S=(()=>{try{const s=JSON.parse(lsGet(ST_KEY));if(s&&s.cast)return Object.assign(defaultState(),s);}catch(e){}return defaultState();})();
+function save(){if(!lsSet(ST_KEY,JSON.stringify(S)))showToast('⚠️ 저장 공간이 부족합니다. 오래된 편을 지워 주세요');}
+
+// ═══════════ 유틸 ═══════════
+function $(id){return document.getElementById(id);}
+function esc(t){return String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function showToast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3400);}
+function switchTab(n){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===n));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+n));
+  if(n==='edit')renderEpSelect();
+}
+async function copyText(t){try{await navigator.clipboard.writeText(t);showToast('📋 복사됨 — Flow에 붙여넣으세요');}catch(e){showToast('복사 실패 — 직접 선택해서 복사하세요');}}
+function nowStr(){return new Date().toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});}
+
+// ═══════════ AI (서버가 대신 호출 — 키 입력 없음) ═══════════
+function getAiKey(){return !!RM.user();}
+function openKey(){RM.open('AI를 쓰려면 먼저 가입해 주세요. 무료로 시작할 수 있습니다.');}
+function callGemini(parts,json){return RM.ai(parts,json);}
+function chName(){return S.channel||'내 채널';}
+function pickGenre(){
+  const g=$('genre').value, now=$('rules').value.trim();
+  if(now&&now!==rulesFor(S.genre).trim()&&!confirm('직접 고친 규칙이 새 장르 규칙으로 바뀝니다. 계속할까요?')){$('genre').value=S.genre;return;}
+  S.genre=g;S.rules=rulesFor(g);$('rules').value=S.rules;save();showToast('장르: '+GENRES[g].name);
+}
+function parseJson(raw){try{return JSON.parse(raw.replace(/^\s*```(json)?|```\s*$/g,'').trim());}catch(e){throw new Error('AI 응답을 해석하지 못했습니다');}}
+
+// ═══════════ 주인공 ═══════════
+function renderCast(){
+  $('cast').innerHTML=S.cast.map(c=>`<div class="card">
+    <div class="char-top">
+      <label class="char-img" style="cursor:pointer">${c.img?`<img src="${c.img}" alt="${esc(c.label)}">`:'이미지 올리기'}
+        <input type="file" accept="image/*" style="display:none" onchange="loadCharImg('${c.id}',this)"></label>
+      <div>
+        <div style="font-weight:700;color:var(--pink)">${esc(c.label)}</div>
+        <label class="lbl">극 중 이름</label><input class="input" id="cn-${c.id}" value="${esc(c.name)}" placeholder="예: 서윤">
+        <label class="lbl">목소리·말투</label><input class="input" id="cv-${c.id}" value="${esc(c.voice)}" placeholder="예: 낮고 차분한 20대 후반 여성 목소리">
+      </div>
+    </div>
+    <label class="lbl">Veo 목소리 문구 (영어 · 이 인물이 말할 때 그대로 들어감)</label>
+    <input class="input" id="cve-${c.id}" value="${esc(voiceEnOf(c))}" placeholder="예: clear, soft but firm voice of a young Korean woman in her late 20s, calm and steady">
+    <label class="lbl">외모 설명 (영어 · 모든 프롬프트에 그대로 들어감)</label>
+    <textarea class="ta" id="cd-${c.id}" style="min-height:100px" placeholder="Korean woman in her late 20s, long straight black hair with soft side bangs, ...">${esc(c.desc)}</textarea>
+    <div class="row" style="margin-top:8px;justify-content:space-between">
+      <button class="btn btn-ghost" onclick="describeChar('${c.id}',this)">🧠 AI로 외모 설명 만들기</button>
+      <button class="btn btn-primary" onclick="saveChar('${c.id}',this)">💾 저장</button>
+    </div>
+  </div>`).join('');
+}
+function charById(id){return S.cast.find(c=>c.id===id);}
+function loadCharImg(id,input){
+  const f=input.files[0]; if(!f)return;
+  const img=new Image();
+  img.onload=()=>{
+    const max=640, s=Math.min(1,max/Math.max(img.width,img.height));
+    const cv=document.createElement('canvas'); cv.width=Math.round(img.width*s); cv.height=Math.round(img.height*s);
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    const c=charById(id); keepCharInputs(c); c.img=cv.toDataURL('image/jpeg',0.85); URL.revokeObjectURL(img.src);
+    save(); renderCast(); showToast('🖼️ 이미지 저장');
+  };
+  img.src=URL.createObjectURL(f);
+}
+function keepCharInputs(c){
+  if(!$('cn-'+c.id))return;
+  c.name=$('cn-'+c.id).value.trim(); c.voice=$('cv-'+c.id).value.trim(); c.desc=$('cd-'+c.id).value.trim(); if($('cve-'+c.id))c.voiceEn=$('cve-'+c.id).value.trim();
+}
+// 저장 버튼을 누르면 1.5초 동안 '✅ 저장됨'으로 바뀌어 눌린 걸 알 수 있게
+function flashSaved(btn){if(!btn||!btn.classList)return;clearTimeout(btn._fs);if(!btn._label)btn._label=btn.innerHTML;btn.classList.add('saved');btn.innerHTML='✅ 저장됨';btn._fs=setTimeout(()=>{btn.classList.remove('saved');btn.innerHTML=btn._label;},1500);}
+function saveChar(id,btn){const c=charById(id);keepCharInputs(c);save();flashSaved(btn);showToast('💾 '+c.label+' 저장');}
+async function describeChar(id,btn){
+  const c=charById(id); keepCharInputs(c);
+  if(!c.img){showToast('⚠️ 먼저 왼쪽 「이미지 올리기」 칸을 눌러 주인공 이미지를 올려 주세요');return;}
+  if(!getAiKey()){openKey();return;}
+  btn.disabled=true; btn.textContent='🧠 보는 중...';
+  try{
+    const b64=c.img.split(',')[1];
+    const txt=await callGemini([
+      {text:`This image is the reference for a recurring character in ${GENRES[S.genre].look} YouTube Shorts series, generated with Google Veo.
+Write ONE English paragraph (60-90 words) describing only stable visual features so every video prompt renders the same person:
+apparent age range, gender, face shape, eyes, eyebrows, nose/lips if distinctive, skin tone, hairstyle and hair color/length, body build, the outfit and accessories in the image, overall vibe.
+Do not name any real person or celebrity. Do not describe the background. No preamble, output only the paragraph.`},
+      {inline_data:{mime_type:'image/jpeg',data:b64}}
+    ],false,false);
+    c.desc=txt.trim(); save(); renderCast(); showToast('✅ 외모 설명 완성 — 틀린 부분은 고쳐 주세요');
+  }catch(e){showToast('❌ '+e.message);btn.disabled=false;btn.textContent='🧠 AI로 외모 설명 만들기';}
+}
+function saveRules(btn){S.channel=$('ch-name').value.trim().slice(0,40);S.rules=$('rules').value.trim()||rulesFor(S.genre);save();flashSaved(btn);showToast('💾 채널 규칙 저장');}
+
+// ═══════════ 컷 프롬프트 생성 ═══════════
+// 비어 있을 때 쓰는 기본 목소리 문구
+const DEFAULT_VOICE_EN={female:'clear, soft but firm voice of a young Korean woman in her late 20s, calm and steady',male:'low, deep, calm baritone of a mature Korean man in his early 30s, warm and unhurried'};
+function voiceEnOf(c){return (c&&c.voiceEn!=null&&c.voiceEn!=='')?c.voiceEn:(DEFAULT_VOICE_EN[c&&c.id]||'');}
+function castBlock(){
+  return S.cast.filter(c=>c.desc).map(c=>`- id "${c.id}" (${c.label}${c.name?', 극 중 이름 '+c.name:''}) — appearance (copy VERBATIM): ${c.desc}${c.voice?' | 말투: '+c.voice:''}`).join('\n');
+}
+const VEO_RULES=`Flow(Veo) 컷 작성 규칙:
+- 컷마다 두 단계: ① 시작 그림(image)을 먼저 만들고 ② 그 그림을 첫 장면으로 영상(action)을 만든다. 그래서 각 컷에 image와 action을 따로 쓴다.
+- image: 영어. 장면의 첫 순간을 한 장의 사진처럼 묘사. 등장 인물의 appearance 문장을 한 글자도 바꾸지 말고 그대로 넣고, 이번 화 공통 장소·의상·시간대 문장도 3컷 모두 똑같이 넣는다. 샷 크기, 자세(앉음/섬), 어디를 보는지, 표정. 9:16 같은 형식 문장이나 금지 문장은 쓰지 않는다(코드가 붙인다).
+- action: 영어. 카메라(완전히 고정 / 아주 천천히 다가감 중 하나)와 동작 1~2개, 감정만. 대사 문장, 목소리, 오디오, 금지 문장은 쓰지 않는다(코드가 붙인다).
+- 한 컷에 한 사람(또는 손만). 문·엘리베이터는 화면에 넣지 않는다. 빠른 움직임, 여러 사람, 화면 속 글자는 피한다.
+- 말하는 사람은 카메라(시청자)에게 말하지 않는다. 상대가 카메라 자리에 있다고 정하거나 화면 밖 상대를 보게 한다. 장소를 옮겨 걷게 하지 않는다.
+- 대사: 한국어 한 줄, 8초 안에 말할 수 있게 15자 내외. 화면 밖 인물이 말하면 offscreen=true.
+- 실제 연예인·유명인 이름이나 닮은 꼴, actress·idol·celebrity·K-drama star 같은 단어를 쓰지 않는다.`;
+// 코드가 항상 붙이는 막는 문장 (AI가 빠뜨려도 들어감)
+const imgGuard=()=>`Photorealistic film still from ${GENRES[S.genre].look}, ${GENRES[S.genre].light}. Only one person in the frame (or only hands). No doors or elevators visible. Everyone shown is an original fictional character who does not resemble any real person or celebrity. No text, no subtitles, no logos, no watermark.`;
+function buildImagePrompt(c){return `Generate ONE new image (vertical 9:16). ${String(c.image||'').trim()} ${imgGuard()}`;}
+function buildVideoPrompt(c){
+  const sp=charById(c.speaker), voice=voiceEnOf(sp)||'natural, calm voice', who=c.speakerEn||'person';
+  const parts=['Generate exactly ONE video (vertical 9:16, 8 seconds) that starts exactly from the attached image as the first frame. One continuous shot.',
+    String(c.action||'').trim(),
+    'This is a scene from '+GENRES[S.genre].look+', not a vlog, not an advertisement and not a presentation to the viewer. If anyone looks toward the camera, it is as if looking at the other character who is where the camera is, never as if talking to the viewer.',
+    'Everyone stays in the same place, posture and position as in the starting image unless the action above says otherwise; nobody walks off into a hallway or moves to another place.',
+    'Faces, hair and clothes stay exactly the same as in the starting image. Nobody else ever appears.'];
+  if(c.dialogue){
+    parts.push(c.offscreen
+      ? `SPOKEN DIALOGUE FROM OFF-SCREEN, NOT SINGING: at about 1 second the unseen ${who} speaks exactly this one line in plain, clear, natural conversational Korean, every syllable pronounced clearly, no melody, in a ${voice}: "${c.dialogue}". The person on screen does not speak. No other words are ever spoken.`
+      : `SPOKEN DIALOGUE, NOT SINGING: at about 1 second the ${who} says exactly this one line in plain, clear, natural conversational Korean, every syllable pronounced clearly, no melody, in a ${voice}: "${c.dialogue}". Before and after this line the lips stay closed; no other words are ever spoken.`);
+    parts.push('Audio: quiet ambience of the place and that single spoken line only.');
+  }else{
+    parts.push('Nobody speaks; lips stay closed the whole time. Audio: quiet ambience of the place only.');
+  }
+  parts.push('No music, no singing, no subtitles, no on-screen text.');
+  return parts.filter(Boolean).join(' ');
+}
+function isNewCut(c){return c&&c.action!=null;}
+
+function normCut(c){return {purpose:String(c.purpose||''),refs:Array.isArray(c.refs)?c.refs:[],image:String(c.image||''),action:String(c.action||''),
+  dialogue:String(c.dialogue||''),speaker:String(c.speaker||''),speakerEn:String(c.speaker_en||c.speakerEn||''),offscreen:!!c.offscreen,check:String(c.check||'')};}
+async function generateEpisode(){
+  const ep=$('g-ep').value.trim(), story=$('g-story').value.trim();
+  if(!ep||!story){showToast('⚠️ 편 이름과 이야기를 적어 주세요');return;}
+  if(!S.cast.some(c=>c.desc)){showToast('⚠️ 주인공 탭에서 외모 설명을 먼저 저장하세요');switchTab('cast');return;}
+  const btn=$('g-btn'); btn.disabled=true; btn.textContent='🧠 생각하는 중...'; $('g-status').textContent='';
+  try{
+    const prev=S.episodes.slice(0,5).map(e=>`- ${e.ep}: ${e.story.slice(0,120)} | 훅 "${e.hook}" | 끝 "${e.end}"`).join('\n')||'없음';
+    const prompt=`당신은 유튜브 쇼츠 채널 "${chName()}"의 영상 기획 담당입니다. 제작자가 쓴 이야기를 Google Veo(Flow)로 만들 8초 컷 3개로 나눕니다.
+
+${S.rules}
+
+${VEO_RULES}
+
+등장인물:
+${castBlock()}
+
+이번 화 공통 장소·의상·시간대: ${$('g-set').value.trim()||'(제작자 미지정 — 이야기에 맞게 정하고 3컷 모두 똑같이 쓰기)'}
+
+이전 편 (이어지는 이야기):
+${prev}
+
+이번 편: ${ep}
+이야기: ${story}
+꼭 넣을 대사: ${$('g-lines').value.trim()||'없음'}
+
+컷 구성: 1컷은 첫 1.5초가 얼굴 클로즈업으로 시작하고 대사가 있음 / 2컷은 상대의 반응 / 3컷은 끝 장면이며 첫 장면의 질문으로 돌아가는 여운.
+제작자 이야기를 바꾸거나 새 사건을 추가하지 마세요. 숫자나 성과를 지어내지 마세요.
+
+충분히 생각한 뒤 JSON으로만 답하세요:
+{"title":"유튜브 제목 (훅과 같은 상황)","hook":"위쪽 훅 자막 흰 줄 / 노란 줄(질문)","end":"끝 자막 흰 줄 / 노란 줄","description":"설명란 (끝에 A/B 댓글 질문)","cuts":[{"purpose":"이 컷의 역할(한국어)","refs":["이 컷 그림에 첨부할 인물 id"],"image":"① 시작 그림 영어 묘사","action":"② 영상 영어: 카메라+동작+감정만","dialogue":"한국어 대사 한 줄 (없으면 빈 문자열)","speaker":"말하는 인물 id (없으면 빈 문자열)","speaker_en":"말하는 사람을 영어로 짧게 (예: young woman, older woman, man)","offscreen":false,"check":"생성된 클립에서 꼭 확인할 점(한국어)"}]}`;
+    const r=parseJson(await callGemini(prompt,true,true));
+    if(!Array.isArray(r.cuts)||!r.cuts.length)throw new Error('컷이 없습니다');
+    const epObj={id:Date.now(),ep,story,set:$('g-set').value.trim(),lines:$('g-lines').value.trim(),created:nowStr(),
+      title:String(r.title||''),hook:String(r.hook||''),end:String(r.end||''),description:String(r.description||''),
+      cuts:r.cuts.slice(0,3).map(normCut)};
+    S.episodes.unshift(epObj); S.episodes=S.episodes.slice(0,40); save();
+    renderResult(epObj); renderEpList();
+    $('g-status').textContent='저장됨 · '+epObj.created;
+  }catch(e){showToast('❌ '+e.message);}
+  finally{btn.disabled=false;btn.textContent='🧠 컷 프롬프트 만들기';}
+}
+
+function renderResult(e){
+  const el=$('g-result'); if(!e){el.innerHTML='';return;}
+  const refName=id=>{const c=charById(id);return c?(c.name||c.label):id;};
+  el.innerHTML=`<div class="card">
+      <div class="kv"><b>${esc(e.ep)}</b> · ${esc(e.created)}</div>
+      <div class="kv"><b>제목</b> ${esc(e.title)}</div>
+      <div class="kv"><b>훅 자막</b> ${esc(e.hook)}</div>
+      <div class="kv"><b>끝 자막</b> ${esc(e.end)}</div>
+      <div class="kv"><b>설명란</b> ${esc(e.description)}</div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn btn-ghost" onclick="copyMeta(${e.id})">📋 제목·설명 복사</button>
+        <button class="btn btn-primary" onclick="openInEditor(${e.id})">✂️ 편집기로</button>
+      </div>
+    </div>`+
+    e.cuts.map((c,i)=>`<div class="cut">
+      <div class="cut-head"><span class="cut-no">${i+1}컷</span><span class="tag">${esc(c.purpose)}</span>
+        ${c.refs.map(r=>`<span class="tag">📎 참조 이미지: ${esc(refName(r))}</span>`).join('')}</div>
+      ${isNewCut(c)?`<span class="tag">${c.dialogue?'🔊 Flow: 무음 동영상 반환 끄기 (목소리 생성)':'🔇 Flow: 무음 동영상 반환 켜기'}</span>
+      <div class="kv" style="margin-top:8px"><b>① 시작 그림</b> — 📎 참조 이미지를 첨부하고 그림부터 만들기</div>
+      <div class="prompt">${esc(buildImagePrompt(c))}</div>
+      <button class="btn btn-ghost" onclick="copyCut(${e.id},${i},'image',this)">📋 ① 그림 프롬프트 복사</button>
+      <div class="kv" style="margin-top:10px"><b>② 영상</b> — ①에서 만든 그림을 첫 장면으로 첨부</div>
+      <div class="prompt">${esc(buildVideoPrompt(c))}</div>`:`<div class="prompt">${esc(c.prompt)}</div>`}
+      ${c.dialogue?`<div class="kv"><b>대사 자막</b> ${esc(c.dialogue)}</div>`:''}
+      <div class="kv check">✔ 확인할 점: ${esc(c.check)}</div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn btn-pink" onclick="copyCut(${e.id},${i},'video',this)">📋 ${isNewCut(c)?'② 영상 프롬프트 복사':'프롬프트 복사'}</button>
+        <input class="input grow" id="fb-${e.id}-${i}" placeholder="잘못 나온 점 (예: 남주 얼굴이 다르게 나옴, 대사를 안 함)">
+        <button class="btn btn-ghost" onclick="refineCut(${e.id},${i},this)">🔁 이 컷 다시 쓰기</button>
+      </div>
+    </div>`).join('')+
+    `<div class="muted">Flow 순서: ① 그림 프롬프트 + 📎 주인공 이미지로 시작 그림 만들기 → ② 영상 프롬프트 + 그 그림을 첫 장면(Frames to Video)으로 영상 만들기. 막는 문장(브이로그 금지·대사 한 줄·자리 고정·유명인 닮음 금지)은 자동으로 들어가 있습니다. 메뉴 이름은 Flow 버전에 따라 다를 수 있습니다.</div>`;
+}
+function findEp(id){return S.episodes.find(e=>e.id===id);}
+function copyMeta(id){const e=findEp(id);if(e)copyText(e.title+'\n\n'+e.description);}
+function copyCut(id,i,which,btn){const e=findEp(id);if(!e)return;const c=e.cuts[i];copyText(!isNewCut(c)?c.prompt:(which==='image'?buildImagePrompt(c):buildVideoPrompt(c)));if(btn){flashSaved(btn);btn.innerHTML='✅ 복사됨';}}
+async function refineCut(id,i,btn){
+  const e=findEp(id); if(!e)return;
+  const fb=$(`fb-${id}-${i}`).value.trim();
+  if(!fb){showToast('⚠️ 무엇이 잘못 나왔는지 적어 주세요');return;}
+  btn.disabled=true; btn.textContent='🧠 고치는 중...';
+  try{
+    const c=e.cuts[i];
+    const prompt=`당신은 "${chName()}"의 영상 기획 담당입니다. Veo(Flow)로 만든 클립이 제작자 의도와 다르게 나왔습니다. 프롬프트를 고쳐 주세요.
+
+${VEO_RULES}
+
+등장인물:
+${castBlock()}
+
+편: ${e.ep} / 공통 장소·의상: ${e.set||'(기존 프롬프트 참고)'}
+이 컷의 역할: ${c.purpose}
+기존 컷:
+${isNewCut(c)?`① 시작 그림: ${c.image}\n② 영상 동작: ${c.action}\n대사: ${c.dialogue||'없음'} (말하는 사람: ${c.speaker||'-'}, 화면 밖: ${c.offscreen?'예':'아니오'})`:c.prompt}
+
+제작자 피드백 (실제로 잘못 나온 점): ${fb}
+
+원인을 짧게 생각하고(예: 시작 그림이 모호함, 동작이 너무 많음, 말하는 상대가 없음, 유명인처럼 보이는 묘사), 그 문제를 직접 막는 문장을 넣어 ① 시작 그림과 ② 영상 동작을 다시 쓰세요. 장면의 내용과 대사는 바꾸지 마세요. 형식·금지·대사·오디오 문장은 코드가 붙이니 쓰지 마세요.
+JSON으로만 답하세요: {"why":"원인 한 줄(한국어)","image":"고친 ① 시작 그림 영어 묘사","action":"고친 ② 영상 동작 영어","dialogue":"대사 (그대로)","speaker":"말하는 인물 id","speaker_en":"영어로 짧게","offscreen":false,"check":"다시 생성 후 확인할 점(한국어)"}`;
+    const r=parseJson(await callGemini(prompt,true,true));
+    if(!r.image||!r.action)throw new Error('빈 결과');
+    (c.history=c.history||[]).push({prompt:isNewCut(c)?null:c.prompt,image:c.image,action:c.action,feedback:fb});
+    const n=normCut(Object.assign({},c,r,{purpose:c.purpose,refs:c.refs,dialogue:c.dialogue||r.dialogue||''}));
+    Object.assign(c,n); c.check=String(r.why?('원인: '+r.why+' / '):'')+String(r.check||'');
+    save(); renderResult(e); showToast(`🔁 ${i+1}컷 프롬프트를 고쳤습니다`);
+  }catch(err){showToast('❌ '+err.message);btn.disabled=false;btn.textContent='🔁 이 컷 다시 쓰기';}
+}
+// ═══════════ 저장된 화 ═══════════
+function renderEpList(){
+  $('ep-list').innerHTML=S.episodes.length?S.episodes.map(e=>`<div class="ep-item">
+      <div><b>${esc(e.ep)}</b> <span class="muted">· ${esc(e.created)}</span><div class="muted">${esc(e.hook)}</div></div>
+      <div class="row">
+        <button class="btn btn-ghost" onclick="showEp(${e.id})">보기</button>
+        <button class="btn btn-primary" onclick="openInEditor(${e.id})">✂️ 편집기로</button>
+        <button class="btn btn-red" onclick="delEp(${e.id})">삭제</button>
+      </div></div>`).join('')
+    :'<div class="muted" style="text-align:center;padding:30px">아직 만든 편이 없습니다. 「🎬 컷 프롬프트」에서 만들어 주세요.</div>';
+}
+function showEp(id){const e=findEp(id);if(!e)return;renderResult(e);switchTab('gen');window.scrollTo(0,0);}
+function delEp(id){if(!confirm('이 편을 삭제할까요?'))return;S.episodes=S.episodes.filter(e=>e.id!==id);save();renderEpList();}
+
+// ═══════════ 편집기 ═══════════
+const clips=[0,1,2].map(i=>({i,file:null,url:'',video:null,dur:0,in:0,out:8,dlg:'',dStart:0,dEnd:0}));
+let running=false, stopFlag=false, audioCtx=null, audioDest=null;
+
+function renderEpSelect(){
+  const sel=$('e-ep'), cur=sel.value;
+  sel.innerHTML='<option value="">— 직접 입력 —</option>'+S.episodes.map(e=>`<option value="${e.id}">${esc(e.ep)} · ${esc(e.title).slice(0,30)}</option>`).join('');
+  if(cur)sel.value=cur;
+}
+function openInEditor(id){switchTab('edit');$('e-ep').value=String(id);fillFromEpisode();}
+function fillFromEpisode(){
+  const e=findEp(Number($('e-ep').value)); if(!e)return;
+  $('e-hook').value=e.hook; $('e-end').value=e.end; $('e-name').value=e.ep||''; $('e-story').value=e.story||'';
+  e.cuts.forEach((c,i)=>{if(clips[i])clips[i].dlg=c.dialogue||'';});
+  renderClips(); showToast('✍️ '+e.ep+' 자막을 채웠습니다');
+}
+function renderClips(){
+  $('clips').innerHTML=clips.map(c=>`<div class="clip">
+    <div class="row" style="justify-content:space-between">
+      <b style="color:var(--pink)">${c.i+1}컷</b>
+      <label class="btn btn-ghost" style="margin:0">${c.file?'🎞 '+esc(c.file.name).slice(0,28):'🎞 클립 선택'}<input type="file" accept="video/*" style="display:none" onchange="loadClip(${c.i},this)"></label>
+    </div>
+    <div class="clip-grid" style="margin-top:8px">
+      <div><label>시작(초)</label><input class="input" type="number" step="0.1" min="0" value="${c.in}" onchange="setClip(${c.i},'in',this.value)"></div>
+      <div><label>끝(초)</label><input class="input" type="number" step="0.1" min="0" value="${c.out}" onchange="setClip(${c.i},'out',this.value)"></div>
+      <div><label>대사 자막 시작</label><input class="input" type="number" step="0.1" min="0" value="${c.dStart}" onchange="setClip(${c.i},'dStart',this.value)"></div>
+      <div><label>대사 자막 끝 (0=컷 끝까지)</label><input class="input" type="number" step="0.1" min="0" value="${c.dEnd}" onchange="setClip(${c.i},'dEnd',this.value)"></div>
+    </div>
+    <label class="lbl">대사 자막 (" / "로 줄바꿈)</label>
+    <input class="input" value="${esc(c.dlg)}" onchange="setClip(${c.i},'dlg',this.value)" placeholder="${c.i===1?'반응 컷은 대사가 있을 때만':'예: 이걸로 조용히 사라져요.'}">
+    ${c.dur?`<div class="muted" style="margin-top:6px">원본 길이 ${c.dur.toFixed(1)}초</div>`:''}
+  </div>`).join('');
+  updateTotal();
+}
+function setClip(i,k,v){const c=clips[i];if(k==='dlg')c.dlg=v;else c[k]=Math.max(0,parseFloat(v)||0);
+  if(c.dur&&c.out>c.dur)c.out=c.dur; if(c.out<=c.in)c.out=Math.min(c.dur||c.in+1,c.in+1); updateTotal();}
+function loadClip(i,input){
+  const f=input.files[0]; if(!f)return; const c=clips[i];
+  if(c.url)URL.revokeObjectURL(c.url);
+  c.file=f; c.url=URL.createObjectURL(f);
+  const v=document.createElement('video'); v.src=c.url; v.preload='auto'; v.playsInline=true; v.crossOrigin='anonymous';
+  v.onloadedmetadata=()=>{c.dur=v.duration; c.in=0; c.out=Math.min(v.duration,8); renderClips(); drawStill();};
+  v.onerror=()=>showToast('❌ 이 브라우저에서 열 수 없는 영상 형식입니다');
+  c.video=v; c.srcNode=null;
+}
+function activeClips(){return clips.filter(c=>c.video&&c.dur);}
+function totalLen(){return activeClips().reduce((a,c)=>a+(c.out-c.in),0);}
+function updateTotal(){
+  const t=totalLen(), el=$('e-total');
+  if(!activeClips().length){el.innerHTML='총 길이: 클립을 넣어 주세요';return;}
+  const ok=t>=20&&t<=25;
+  el.innerHTML=`총 길이: <span class="${ok?'ok':'bad'}">${t.toFixed(1)}초</span> ${ok?'✅ 규칙(20~25초) 충족':(t>25?'⚠️ 25초 초과 — 만들 때 마지막 컷 꼬리를 자동으로 자릅니다':'⚠️ 20초 미만')}`;
+}
+
+// ── 그리기 ──
+function splitLines(s){return String(s||'').split('/').map(x=>x.trim()).filter(Boolean);}
+function drawText(ctx,text,x,y,size,fill,W){
+  ctx.font=`900 ${size}px "Noto Sans KR", sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  // 너무 길면 글자 크기를 줄임
+  let s=size; while(ctx.measureText(text).width>W*0.9&&s>18){s-=2;ctx.font=`900 ${s}px "Noto Sans KR", sans-serif`;}
+  ctx.lineJoin='round'; ctx.lineWidth=Math.max(4,s*0.16); ctx.strokeStyle='#000'; ctx.strokeText(text,x,y);
+  ctx.fillStyle=fill; ctx.fillText(text,x,y);
+  return s;
+}
+function drawTwoLines(ctx,str,yTop,size,W){
+  const ls=splitLines(str); if(!ls.length)return;
+  const colors=['#ffffff','#ffd400'];
+  ls.slice(0,2).forEach((t,k)=>drawText(ctx,t,W/2,yTop+k*size*1.25,size,colors[k]||'#fff',W));
+}
+function drawFrame(ctx,W,H,v,t,c,lt,total,opt){
+  ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
+  if(v&&v.videoWidth){
+    const vw=v.videoWidth, vh=v.videoHeight;
+    // 첫 장면 확대: hookDur 동안 확대, 마지막 0.3초에 원래 크기로
+    let z=1;
+    if(t<opt.hookDur){const k=Math.min(1,Math.max(0,(opt.hookDur-t)/0.3));z=1+(opt.zoom-1)*k;}
+    const s=Math.max(W/vw,H/vh)*z, dw=vw*s, dh=vh*s;
+    const fy=z>1?0.38:0.5; // 확대할 때는 얼굴이 있는 위쪽에 맞춤
+    ctx.drawImage(v,(W-dw)/2,(H-dh)*fy,dw,dh);
+  }
+  const showHook=t<opt.hookDur, showEnd=t>=total-opt.endDur;
+  if(showHook)drawTwoLines(ctx,opt.hook,H*0.13,Math.round(W*0.068),W);
+  if(showEnd)drawTwoLines(ctx,opt.end,H*0.74,Math.round(W*0.062),W);
+  if(!showHook&&!showEnd&&c&&c.dlg){
+    const end=c.dEnd>0?c.dEnd:Infinity;
+    if(lt>=c.dStart&&lt<end){
+      const ls=splitLines(c.dlg), sz=Math.round(W*0.042);
+      ls.slice(0,2).forEach((l,k)=>drawText(ctx,l,W/2,H*0.75+k*sz*1.3,sz,'#ffffff',W));
+    }
+  }
+}
+function opts(){return{hook:$('e-hook').value,end:$('e-end').value,hookDur:Math.max(0,parseFloat($('e-hookdur').value)||1.5),endDur:Math.max(0,parseFloat($('e-enddur').value)||3),zoom:Math.max(1,parseFloat($('e-zoom').value)||1.3)};}
+function drawStill(){
+  const cv=$('stage'), ctx=cv.getContext('2d'), a=activeClips()[0];
+  if(a&&a.video.readyState<2){a.video.addEventListener('loadeddata',drawStill,{once:true});return;}
+  drawFrame(ctx,cv.width,cv.height,a?a.video:null,0,a,0,Math.max(totalLen(),1),opts());
+}
+
+// ── 재생 / 녹화 ──
+function pickMime(){
+  const c=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  return c.find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||'';
+}
+function seek(v,t){return new Promise(res=>{if(Math.abs(v.currentTime-t)<0.01&&v.readyState>=2)return res();v.addEventListener('seeked',()=>res(),{once:true});v.currentTime=t;});}
+function stopTimeline(){stopFlag=true;}
+async function runTimeline(record){
+  if(running)return;
+  const list=activeClips(); if(!list.length){showToast('⚠️ 클립을 먼저 넣어 주세요');return;}
+  // 25초 초과 시 마지막 컷 꼬리 자르기
+  let over=totalLen()-25;
+  if(record&&over>0){const last=list[list.length-1];last.out=Math.max(last.in+1,last.out-over);renderClips();}
+  const total=totalLen(), o=opts();
+  await document.fonts.load('900 40px "Noto Sans KR"').catch(()=>{});
+  const res=Number($('e-res').value)||1080, W=record?res:540, H=Math.round(W*16/9);
+  const cv=$('stage'); cv.width=W; cv.height=H; const ctx=cv.getContext('2d');
+  running=true; stopFlag=false; $('e-stop').style.display=''; $('e-rec').disabled=true; $('e-prev').disabled=true; $('e-out').textContent=record?'🎬 녹화 중... 이 탭을 화면에 띄워 두세요':'';
+
+  // 오디오: 모든 클립 소리를 녹화 트랙으로
+  if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)();audioDest=audioCtx.createMediaStreamDestination();}
+  await audioCtx.resume().catch(()=>{});
+  list.forEach(c=>{if(!c.srcNode){try{c.srcNode=audioCtx.createMediaElementSource(c.video);c.srcNode.connect(audioCtx.destination);c.srcNode.connect(audioDest);}catch(e){}}});
+
+  let rec=null, chunks=[], mime='';
+  if(record){
+    mime=pickMime();
+    if(!mime){showToast('❌ 이 브라우저는 영상 녹화를 지원하지 않습니다. 크롬을 써 주세요');finish();return;}
+    const stream=cv.captureStream(30);
+    audioDest.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr));
+    rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:res>=1080?10e6:6e6});
+    rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+  }
+  // 첫 클립 준비 후 녹화 시작
+  await seek(list[0].video,list[0].in);
+  drawFrame(ctx,W,H,list[0].video,0,list[0],0,total,o);
+  if(rec)rec.start(250);
+
+  let off=0;
+  for(let k=0;k<list.length&&!stopFlag;k++){
+    const c=list[k], v=c.video;
+    await seek(v,c.in);
+    try{await v.play();}catch(e){showToast('❌ 재생 실패: '+e.message);break;}
+    // 다음 클립을 미리 준비
+    const nx=list[k+1]; if(nx)seek(nx.video,nx.in);
+    await new Promise(done=>{
+      const step=()=>{
+        const lt=v.currentTime-c.in, t=off+lt;
+        drawFrame(ctx,W,H,v,t,c,lt,total,o);
+        $('e-prog').style.width=Math.min(100,t/total*100)+'%';
+        if(stopFlag||v.ended||v.currentTime>=c.out-0.02){v.pause();done();}
+        else requestAnimationFrame(step);
+      };
+      step();
+    });
+    off+=c.out-c.in;
+  }
+  if(rec){
+    await new Promise(r=>{rec.onstop=r;rec.stop();});
+    if(!stopFlag){
+      const blob=new Blob(chunks,{type:mime.split(';')[0]});
+      const ext=mime.includes('mp4')?'mp4':'webm';
+      const ep=findEp(Number($('e-ep').value));
+      const name=`${chName().replace(/[\\/:*?"<>|]/g,'')}_${($('e-name').value.trim()||(ep?ep.ep:'쇼츠')).replace(/[\\/:*?"<>|]/g,'')}_${new Date().toISOString().slice(0,10)}.${ext}`;
+      const url=URL.createObjectURL(blob);
+      $('e-out').innerHTML=`✅ 완성 (${(blob.size/1048576).toFixed(1)}MB, ${ext.toUpperCase()}) <a class="btn btn-green" style="margin-left:6px;text-decoration:none" href="${url}" download="${esc(name)}">⬇️ 다운로드</a>
+        <div style="margin-top:6px">업로드 전에 처음부터 끝까지 한 번 보세요. 실제 사람처럼 보이는 AI 영상이므로 유튜브 업로드 화면에서 "변경되었거나 합성된 콘텐츠" 항목을 확인해 표시하세요.${ext==='webm'?' (WEBM 파일도 유튜브에 그대로 올릴 수 있습니다)':''}</div>`;
+    }else $('e-out').textContent='■ 멈췄습니다';
+  }
+  finish();
+  function finish(){running=false;$('e-stop').style.display='none';$('e-rec').disabled=false;$('e-prev').disabled=false;if(!record)$('e-prog').style.width='0';}
+}
+['e-hook','e-end','e-hookdur','e-enddur','e-zoom'].forEach(id=>document.addEventListener('DOMContentLoaded',()=>$(id).addEventListener('input',()=>{if(!running)drawStill();})));
+
+
+// ═══════════ 업로드 준비: 제목·설명·썸네일 ═══════════
+let META=null;
+async function genMeta(){
+  const name=$('e-name').value.trim(), story=$('e-story').value.trim(), hook=$('e-hook').value.trim(), end=$('e-end').value.trim();
+  const dlg=clips.map((c,i)=>c.dlg?`${i+1}컷: ${c.dlg}`:'').filter(Boolean).join('\n')||'없음';
+  if(!hook&&!story){showToast('⚠️ 훅 자막이나 줄거리를 먼저 적어 주세요');return;}
+  if(!getAiKey()){openKey();return;}
+  const btn=$('e-meta-btn');btn.disabled=true;btn.textContent='🧠 만드는 중...';
+  try{
+    const prev=S.episodes.slice(0,5).map(e=>e.ep).filter(Boolean).join(', ')||'없음';
+    const prompt=`당신은 유튜브 쇼츠 채널 "${chName()}"(${GENRES[S.genre].name} 웹드라마)의 업로드 담당입니다. 이번 쇼츠의 제목과 설명란을 씁니다.
+
+${S.rules}
+
+편 이름: ${name||'(미지정)'}
+줄거리: ${story||'(없음 — 자막과 대사만 근거로)'}
+첫 1초 훅 자막: ${hook||'없음'}
+대사: 
+${dlg}
+끝 자막: ${end||'없음'}
+최근에 만든 편: ${prev}
+
+규칙:
+1. 제목 후보 3개. 각각 훅 자막과 같은 상황을 담고, 끝에 " | ${chName()} ${name||'N화'}"를 붙입니다. 하나는 명대사를 큰따옴표로 넣고, 하나는 훅 자막을 거의 그대로, 하나는 끝 장면까지 궁금하게 만드는 문장.
+2. 영상에 없는 사건이나 과장된 낚시 문구를 만들지 마세요. 제목은 공백 포함 60자 이내.
+3. 설명란: 줄거리 2~3줄 → 빈 줄 → "💬 여러분이 OO라면?" A/B 두 선택지(답하기 쉽게, 서로 반대) + "댓글로 알려 주세요!" → 빈 줄 → 이전 편 안내 한 줄(편 이름을 알면) → 빈 줄 → 해시태그 5~7개(#${chName().replace(/\s/g,'')} 포함).
+JSON으로만 답하세요: {"titles":["제목1","제목2","제목3"],"description":"설명란 전문(줄바꿈 포함)"}`;
+    const r=parseJson(await callGemini(prompt,true,true));
+    if(!Array.isArray(r.titles)||!r.description)throw new Error('결과 형식이 이상합니다');
+    META={titles:r.titles.slice(0,3).map(String),description:String(r.description)};
+    renderMeta();
+  }catch(e){showToast('❌ '+e.message);}
+  finally{btn.disabled=false;btn.textContent='🧠 제목·설명 만들기';}
+}
+function renderMeta(){
+  if(!META){$('e-meta').innerHTML='';return;}
+  $('e-meta').innerHTML='<div class="kv"><b>제목 후보</b> (눌러서 복사)</div>'+
+    META.titles.map((t,i)=>`<div class="row" style="margin:6px 0;flex-wrap:nowrap"><div class="prompt" style="margin:0;flex:1;max-height:none;font-family:inherit">${esc(t)}</div><button class="btn btn-ghost" onclick="copyMetaTitle(${i},this)">📋</button></div>`).join('')+
+    `<div class="kv" style="margin-top:10px"><b>설명란</b></div><div class="prompt" style="font-family:inherit">${esc(META.description)}</div>
+     <div class="row"><button class="btn btn-ghost" onclick="copyMetaDesc(this)">📋 설명란 복사</button><button class="btn btn-ghost" onclick="genMeta()">🔁 다시 만들기</button></div>`;
+}
+function copyMetaTitle(i,btn){if(META){copyText(META.titles[i]);flashSaved(btn);btn.innerHTML='✅';}}
+function copyMetaDesc(btn){if(META){copyText(META.description);flashSaved(btn);btn.innerHTML='✅ 복사됨';}}
+let thumbUrl='';
+async function saveThumb(which){
+  const list=activeClips();
+  if(!list.length){showToast('⚠️ 먼저 위에서 클립을 넣어 주세요');return;}
+  if(running){showToast('⚠️ 영상 만들기가 끝난 뒤 눌러 주세요');return;}
+  await document.fonts.load('900 40px "Noto Sans KR"').catch(()=>{});
+  const W=1080,H=1920,cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d');
+  const total=totalLen(),o=opts();
+  const c=which==='first'?list[0]:list[list.length-1];
+  const len=c.out-c.in, lt=which==='first'?Math.min(0.3,len/2):Math.max(0,len-0.4), t=which==='first'?lt:total-0.4;
+  await seek(c.video,c.in+lt);
+  await new Promise(r=>setTimeout(r,150));
+  drawFrame(ctx,W,H,c.video,t,c,lt,total,o);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.92));
+  if(!blob){showToast('❌ 썸네일을 만들지 못했습니다');return;}
+  if(thumbUrl)URL.revokeObjectURL(thumbUrl);thumbUrl=URL.createObjectURL(blob);
+  const nm=`썸네일_${($('e-name').value.trim()||chName()).replace(/[\\/:*?"<>|]/g,'')}_${which==='first'?'첫장면':'끝장면'}.jpg`;
+  $('e-thumb').innerHTML=`<div class="row" style="align-items:flex-start;flex-wrap:nowrap"><img src="${thumbUrl}" alt="썸네일 미리보기" style="width:120px;border-radius:8px;border:1px solid var(--border)">
+    <div><a class="btn btn-green" style="text-decoration:none;display:inline-block" href="${thumbUrl}" download="${esc(nm)}">⬇️ 썸네일 저장</a>
+    <div class="muted" style="margin-top:8px">1080×1920 사진입니다. 유튜브 앱 업로드 화면의 썸네일에서 장면을 고르거나, 사진 올리기가 보이면 이 파일을 쓰세요.</div></div></div>`;
+  drawStill();
+}
+// ═══════════ 시작 ═══════════
+document.addEventListener('DOMContentLoaded',()=>{
+  $('genre').innerHTML=Object.entries(GENRES).map(([k,g])=>`<option value="${k}">${g.name}</option>`).join('');
+  RM.sync={app:'studio',get:()=>S,set:d=>{if(!d||!Array.isArray(d.cast)||!Array.isArray(d.episodes))throw new Error('보관함 내용을 읽을 수 없습니다');S=Object.assign(defaultState(),d);save();location.reload();}};
+  $('genre').value=S.genre; $('ch-name').value=S.channel; renderCast(); $('rules').value=S.rules; renderEpList(); renderEpSelect(); renderClips();
+  if(S.episodes[0])renderResult(S.episodes[0]);
+  document.fonts.load('900 40px "Noto Sans KR"').then(drawStill).catch(drawStill);
+});
+</script>
+</body>
+</html>
