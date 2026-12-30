@@ -1,10 +1,10 @@
-# RM Company 홈페이지(rm_home.html)를 예전 배치에 사업 소개 그림만 더한 판으로 바꿈. 앞서 나간 여섯 가지 판 모두에서 동작.
-# 아는 파일일 때만 바꾸고, 바꾸기 전 파일은 backup_photo_1231 에 남김.
+# RM Company 홈페이지(rm_home.html)를 예전 배치에 사업 소개 그림만 더한 판으로 바꿈. 앞서 나간 일곱 가지 판 모두에서 동작.
+# 아는 파일일 때만 바꾸고, 바꾸기 전 파일은 backup_melo_1231 에 남김.
 import hashlib, os, shutil, urllib.request
 DIR = os.path.expanduser('~/relaxing-sound-app')
 F = os.path.join(DIR, 'rm_home.html')
 CHECK = os.environ.get('RM_CHECK', 'https://ruymonpel.github.io/relaxing-mind-tower/app/book/')
-NEW = 'e03bb40f47b707d3a7486907e6532678ea52a9aa9bab0b13c96f2dbd10caee68'
+NEW = '9ef60cb294434e67d2353d2eea979d176a79140966f96980fc60817a9ba43e1d'
 # 원본 해시: (시작 줄, 끝 줄, 새 줄 시작, 새 줄 끝)
 PLANS = {
     'a2f75e15c84cfab5466792b417513a23a09b632c3c9d0b16682e345f7c87c4c7': [(76, 76, 76, 77), (104, 105, 105, 106), (131, 131, 132, 133), (137, 137, 139, 140), (143, 143, 146, 147), (149, 149, 153, 154), (155, 155, 160, 161), (161, 161, 167, 168), (165, 165, 172, 208)],
@@ -13,6 +13,7 @@ PLANS = {
     '0cb8abc272c71f56ce81bb4a307638df45980a23db1204fa8d34466fb9d36931': [(76, 76, 76, 77), (99, 124, 100, 100), (129, 130, 105, 106), (138, 139, 114, 115), (152, 211, 128, 128), (215, 215, 132, 133), (221, 221, 139, 140), (227, 227, 146, 147), (233, 233, 153, 154), (239, 239, 160, 161), (245, 245, 167, 168), (249, 249, 172, 208)],
     '47e675fd4aa358a7c38445ecf548e3748bd0f6b0ab212c68172610ca24dd1a34': [(5, 12, 5, 7), (14, 15, 9, 10), (81, 81, 76, 77), (104, 129, 100, 100), (134, 135, 105, 106), (143, 144, 114, 115), (157, 224, 128, 128), (228, 228, 132, 133), (234, 234, 139, 140), (240, 240, 146, 147), (246, 246, 153, 154), (252, 252, 160, 161), (258, 258, 167, 168), (262, 262, 172, 208)],
     '4aef5e8c9d7618705c1927ade220a0e32daec05b4aef652f5ba82cf1aa4658fc': [(5, 12, 5, 7), (14, 15, 9, 10), (81, 81, 76, 77), (104, 131, 100, 100), (136, 137, 105, 106), (145, 146, 114, 115), (159, 226, 128, 128), (230, 231, 132, 134), (236, 237, 139, 141), (242, 243, 146, 148), (248, 249, 153, 155), (254, 255, 160, 162), (260, 261, 167, 169), (264, 264, 172, 208)],
+    'e03bb40f47b707d3a7486907e6532678ea52a9aa9bab0b13c96f2dbd10caee68': [(139, 140, 139, 140)],
 }
 LINES = {
     5: '<title>알엠 컴퍼니 RM COMPANY · 마음은 쉬게, 배움은 쉽게</title>\n',
@@ -23,7 +24,7 @@ LINES = {
     114: '    <div class="btns"><a class="btn pri" href="#biz">사업 둘러보기 →</a><a class="btn" href="#contact">협업 · 제휴 문의</a></div>\n',
     132: '      <span class="shot"><img src="https://cdn.jsdelivr.net/gh/ruymonpel/relaxing-mind-tower@dcf229be78eaeccae6d051a3924fb8e0ede99af2/app/portal/biz-sound2.webp" alt="비 내리는 숲속의 따뜻한 거실" loading="lazy"></span>\n',
     133: '      <div class="ic">🌧️</div><span class="tag">힐링 사운드 네트워크</span><h3>Relaxing Sound</h3>\n',
-    139: '      <span class="shot"><img src="https://cdn.jsdelivr.net/gh/ruymonpel/relaxing-mind-tower@dcf229be78eaeccae6d051a3924fb8e0ede99af2/app/portal/biz-melo2.webp" alt="멜로 한 스푼의 두 주인공" loading="lazy"></span>\n',
+    139: '      <span class="shot"><img src="https://cdn.jsdelivr.net/gh/ruymonpel/relaxing-mind-tower@8f36e329cc7c4eac9ba2627d378d885757c9b4fe/app/portal/biz-melo3.webp" alt="센강 배 위에서 우산을 돌려주며 웃는 멜로 한 스푼의 두 주인공" loading="lazy"></span>\n',
     140: '      <div class="ic">🎬</div><span class="tag">감성 숏드라마</span><h3>멜로 한 스푼</h3>\n',
     146: '      <span class="shot"><img src="https://cdn.jsdelivr.net/gh/ruymonpel/relaxing-mind-tower@dcf229be78eaeccae6d051a3924fb8e0ede99af2/app/portal/biz-school.webp" alt="쪽집게 학교 교문" loading="lazy"></span>\n',
     147: '      <div class="ic">📚</div><span class="tag">중1~고3 · 우리 학교 맞춤 AI 내신 학원</span><h3>쪽집게</h3>\n',
@@ -89,7 +90,7 @@ def main():
     out = ''.join(lines).encode('utf-8')
     if sha(out) != NEW:
         return print('실패: 결과가 예상과 달라 바꾸지 않았습니다')
-    bak = os.path.join(DIR, 'backup_photo_1231')
+    bak = os.path.join(DIR, 'backup_melo_1231')
     os.makedirs(bak, exist_ok=True)
     shutil.copy2(F, os.path.join(bak, 'rm_home.html'))
     with open(F + '.tmp', 'wb') as w:
