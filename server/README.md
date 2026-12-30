@@ -17,7 +17,7 @@ node --test server/test.js            # 자동 시험
 ## 판매 방식
 
 쪽집게처럼 앱마다 따로 파는 월 구독입니다. 카드 등록, 결제, 해지, AI 횟수, 보관함이 앱별로 나뉩니다.
-가격은 `.env`의 `PRICE_STUDIO`, `PRICE_TOWER`, `PRICE_SLEEP`에서 바꿉니다. 이미 구독한 손님은 가입할 때 금액 그대로 결제됩니다.
+가격은 `.env`의 `PRICE_STUDIO`, `PRICE_TOWER`, `PRICE_SLEEP`, `PRICE_BOOK`에서 바꿉니다. 이미 구독한 손님은 가입할 때 금액 그대로 결제됩니다.
 달빛 활공, 별씨앗 학교, 꿈지기는 무료입니다.
 
 ## 출시 순서
@@ -43,3 +43,8 @@ node --test server/test.js            # 자동 시험
 - 이메일 인증과 비밀번호 찾기 메일, 결제 전 알림 메일
 - 카드 교체 버튼 (해지 후 기간이 끝나면 새 카드로 다시 구독)
 - 앱스토어, 플레이스토어용 앱
+
+## 달빛 책방에 블로그 글 넣기
+
+`python3 server/blog_books.py /home/사용자/relaxing-sound-app/vm` 을 실행하면 승인된 블로그 글을 네 편씩 묶어 `server/books/`에 책으로 만듭니다.
+이 폴더는 공개되지 않고, 책방을 구독한 손님에게만 전문이 보입니다. 저작권이 있는 다른 사람의 글은 넣지 마세요.

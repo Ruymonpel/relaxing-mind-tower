@@ -129,3 +129,16 @@ test('실제 결제 키는 사업자 정보·https 없이는 켜지지 않음', 
   assert.throws(() => readConfig(live)); assert.throws(() => readConfig({ ...live, BASE_URL: 'https://x.kr' })); assert.throws(() => readConfig({ ...live, TOSS_SECRET_KEY: 'test_sk' }));
   assert.ok(readConfig({ ...live, BASE_URL: 'https://x.kr', BIZ_INFO: 'b', CONTACT: 'c' }).payReady);
 });
+
+test('책방: 유료 책은 구독자에게만 전문', async () => {
+  const fs = require('node:fs'), dir = fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'bk'));
+  fs.writeFileSync(dir + '/blog-1.json', JSON.stringify({ t: '밤', a: '나', ch: [{ h: '1', p: ['가'.repeat(900)] }, { h: '2', p: ['비밀 문장'] }] }));
+  const x = await setup({ BOOKS_DIR: dir });
+  try {
+    assert.equal((await x.c('GET', '/api/books')).d.list[0].n, 2);
+    const a = await x.c('GET', '/api/books/blog-1'); assert.equal(a.d.locked, true); assert.ok(!JSON.stringify(a.d).includes('비밀')); assert.ok(a.d.ch[0].p[0].length < 410);
+    await x.join(); await x.buy('tower'); assert.equal((await x.c('GET', '/api/books/blog-1')).d.locked, true);
+    await x.buy('book'); const b = await x.c('GET', '/api/books/blog-1'); assert.equal(b.d.locked, undefined); assert.equal(b.d.ch[1].p[0], '비밀 문장');
+    assert.equal((await x.c('GET', '/api/books/none')).s, 404); assert.notEqual((await x.c('GET', '/api/books/..%2fserver')).s, 200);
+  } finally { x.close(); }
+});

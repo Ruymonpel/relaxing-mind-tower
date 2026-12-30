@@ -6,15 +6,16 @@ const { DatabaseSync } = require('node:sqlite');
 
 const APP_DIR = path.join(__dirname, '..', 'app');
 const DAY = 86400000;
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
 // 앱마다 따로 파는 월 구독. 가격은 .env 의 PRICE_STUDIO 등으로 바꿈
-const PRODUCTS = { studio: ['쇼츠 드라마 스튜디오', 9900], tower: ['크리에이터 관제탑', 9900], sleep: ['교대잠', 3900] };
+const PRODUCTS = { studio: ['쇼츠 드라마 스튜디오', 9900], tower: ['크리에이터 관제탑', 9900], sleep: ['교대잠', 3900], book: ['달빛 책방', 4900] };
 class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 
 function readConfig(env) {
   const c = {
     port: Number(env.PORT) || 8080,
     baseUrl: (env.BASE_URL || 'http://localhost:8080').replace(/\/+$/, ''),
+    books: env.BOOKS_DIR || path.join(__dirname, 'books'),
     db: env.DB_FILE || path.join(__dirname, 'data.sqlite'),
     geminiKey: env.GEMINI_API_KEY || '',
     models: (env.GEMINI_MODELS || 'gemini-3.5-flash,gemini-3.8-flash,gemini-3.5-flash-lite').split(',').map(s => s.trim()).filter(Boolean),
@@ -102,6 +103,8 @@ function createApp(cfg, deps = {}) {
     }
     return { ...base, user: { email: u.email, apps } };
   }
+
+  function readBook(id) { const f = path.join(cfg.books, id + '.json'); if (!fs.existsSync(f)) throw new HttpError(404, '없는 책입니다'); return { id, ...JSON.parse(fs.readFileSync(f, 'utf8')) }; }
 
   // ── AI 대행 ──
   async function ai(u, body) {
@@ -266,6 +269,13 @@ function createApp(cfg, deps = {}) {
   async function api(req, res, url, body, ip) {
     const key = req.method + ' ' + url.pathname, u = userOf(req);
     if (key === 'GET /api/me') return meJson(u);
+    // 책방: 유료 책은 공개 폴더가 아니라 BOOKS_DIR 에 두고, 구독자에게만 전문을 보냄
+    if (key === 'GET /api/books') return { list: fs.existsSync(cfg.books) ? fs.readdirSync(cfg.books).filter(f => /^[a-z0-9-]{1,40}\.json$/.test(f)).map(f => { const b = readBook(f.slice(0, -5)); return { id: b.id, t: b.t, a: b.a, d: b.d || '', n: b.ch.length }; }) : [] };
+    const bk = /^GET \/api\/books\/([a-z0-9-]{1,40})$/.exec(key);
+    if (bk) {
+      const b = readBook(bk[1]); if (u && isPro(subOf(u.id, 'book'))) return b;
+      return { ...b, locked: true, ch: [{ h: b.ch[0].h, p: [b.ch[0].p.join('\n').slice(0, 400) + '…'] }] };
+    }
     if (key === 'POST /api/signup' || key === 'POST /api/login') {
       const email = String(body.email || '').trim().toLowerCase(), pw = String(body.password || '');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) throw new HttpError(400, '이메일을 확인해 주세요');
