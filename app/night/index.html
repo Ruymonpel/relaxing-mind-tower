@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>달밤 수호대</title><meta name="description" content="몰려드는 악몽 떼를 10분 동안 막아 내는 액션 게임. 움직이기만 하면 공격은 저절로 나갑니다.">
+<meta property="og:title" content="달밤 수호대"><meta property="og:image" content="../portal/night.webp"><link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#0c1030;color:#f4efe2;font:16px/1.5 Pretendard,'Noto Sans KR','Apple SD Gothic Neo',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;word-break:keep-all}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}[hidden]{display:none!important}button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#hud{position:fixed;inset:0;pointer-events:none;padding:calc(20px + env(safe-area-inset-top)) 16px 0}#xp{position:fixed;left:0;right:0;top:0;height:calc(10px + env(safe-area-inset-top));background:#0009}#xp i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6fd0ff,#c5b0ff)}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}#time{font:34px/1 'Black Han Sans',sans-serif;text-align:center;text-shadow:0 2px 8px #000}#lv,#kill{font-weight:700;text-shadow:0 1px 6px #000;min-width:92px}#kill{text-align:right}
+#slots{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;max-width:270px}#slots canvas{position:static;width:36px;height:36px;border-radius:9px;background:#0b0e2bcc}
+#pz{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));pointer-events:auto;background:#0b0e2bcc;border-radius:14px;min-height:48px;padding:0 18px;font-weight:700}
+#boss{position:fixed;left:50%;translate:-50% 0;bottom:calc(76px + env(safe-area-inset-bottom));width:min(520px,86vw);text-align:center;font-weight:800;text-shadow:0 1px 6px #000}#boss div{height:12px;border-radius:9px;background:#000a;overflow:hidden;margin-top:4px}#boss i{display:block;height:100%;background:linear-gradient(90deg,#ff6c86,#ffb36b)}
+#say{position:fixed;left:0;right:0;top:26%;text-align:center;font:clamp(28px,7vw,52px)/1.2 'Black Han Sans',sans-serif;text-shadow:0 4px 24px #000;opacity:0;transition:opacity .4s;pointer-events:none}#say.on{opacity:1}
+.sheet{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:safe center;align-items:center;gap:14px;padding:26px 18px;background:#080a22b8;overflow:auto;touch-action:pan-y}
+#title{background:linear-gradient(#080a2200 35%,#080a22e6);justify-content:flex-end;padding-bottom:calc(26px + env(safe-area-inset-bottom))}h1{font:400 clamp(58px,14vw,128px)/1 'Black Han Sans',sans-serif;color:#ffe9b0;text-shadow:0 6px 40px #000}h2{font:400 34px/1.2 'Black Han Sans',sans-serif}
+.who{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.who button{background:#171b48e6;border-radius:18px;padding:10px 12px 12px;width:132px;text-align:center}.who button[aria-pressed=true]{background:#ffe0a0;color:#201a3c}.who canvas{position:static;width:74px;height:74px;border-radius:50%;margin:0 auto 4px}.who b{display:block;font-size:18px}.who small{font-size:13px;line-height:1.35;display:block}
+.go{background:#ffce73;color:#201a3c;font-weight:800;font-size:20px;border-radius:18px;min-height:60px;padding:0 38px}.s{background:#ffffff24;border-radius:14px;min-height:48px;padding:0 18px;font-weight:700}
+.pick{display:grid;gap:10px;width:min(480px,100%)}.pick button{display:grid;grid-template-columns:62px 1fr;gap:14px;align-items:center;text-align:left;background:#1b2054;border-radius:18px;padding:12px 16px 12px 12px;min-height:88px;border:2px solid #3b4390}.pick button:hover,.pick button:focus-visible{border-color:#ffce73;background:#262c6d}.pick canvas{position:static;width:62px;height:62px;border-radius:14px;background:#0b0e2b}.pick b{font-size:18px}.pick em{font-style:normal;font-size:13px;color:#ffd98f;margin-left:8px}.pick small{display:block;font-size:14px;line-height:1.45;opacity:.92}.pick .evo{background:#5a3310;border-color:#ffce73}
+.up{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:9px;width:min(680px,100%)}.up button{background:#1b2054;border-radius:14px;padding:12px 14px;text-align:left;min-height:74px}.up button:disabled{opacity:.5}.up small{display:block;opacity:.9;font-size:13.5px}
+.nums{display:flex;gap:26px;text-align:center}.nums b{display:block;font:32px/1.1 'Black Han Sans',sans-serif;color:#ffe0a0}a{color:inherit}.foot{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden><div id="xp"><i></i></div><div class="row"><div><div id="lv"></div><div id="slots"></div></div><div id="time">0:00</div><div id="kill"></div></div><button id="pz">쉬기</button></div>
+<div id="boss" hidden><span></span><div><i></i></div></div><div id="say" role="status"></div>
+<div class="sheet" id="title"><h1>달밤 수호대</h1><p>몰려오는 악몽에게서 10분을 버텨 새벽을 맞으세요. 움직이기만 하면 공격은 저절로 나갑니다.</p><div class="who" id="who"></div><button class="go" id="start">밤으로 나가기</button><div class="foot"><button class="s" id="shop">꿈가루 가게</button><button class="s" id="snd">소리 끄기</button><a class="s" style="display:inline-flex;align-items:center;text-decoration:none" href="../">나가기</a></div><p id="rec"></p></div>
+<div class="sheet" id="panel" hidden></div>
+<script src="../rpg/data.js"></script><script src="../rpg/art.js"></script><script src="../rpg/art2.js"></script><script src="game.js"></script>
+</body></html>
