@@ -4,7 +4,7 @@ import hashlib, os, shutil, urllib.request
 DIR = os.path.expanduser('~/relaxing-sound-app')
 F = os.path.join(DIR, 'rm_home.html')
 CHECK = os.environ.get('RM_CHECK', 'https://ruymonpel.github.io/relaxing-mind-tower/app/paint/')
-NEW = 'a9208393946fb5bdde2337ca3e9d1cccd1d7b6ade9cfda5a53fc9f69d01555bb'
+NEW = '0d9da2fda38f39bae5fcec70af81331804f947b91ff549b5751174d7e0b0b233'
 # 원본 해시: (시작 줄, 끝 줄, 새 줄 시작, 새 줄 끝)
 PLANS = {
     'a2f75e15c84cfab5466792b417513a23a09b632c3c9d0b16682e345f7c87c4c7': [(76, 76, 76, 77), (104, 105, 105, 106), (131, 131, 132, 133), (134, 135, 136, 137), (137, 137, 139, 140), (139, 141, 142, 144), (143, 143, 146, 147), (149, 149, 153, 154), (155, 155, 160, 161), (161, 161, 167, 168), (165, 165, 172, 218)],
@@ -85,7 +85,7 @@ LINES = {
     213: '    </article>\n',
     214: '    <article class="card">\n',
     215: '      <a class="shot" href="https://ruymonpel.github.io/relaxing-mind-tower/app/paint/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="https://ruymonpel.github.io/relaxing-mind-tower/app/portal/paint.webp" alt="" loading="lazy"></a><span class="tag">어려운 그림 색칠 게임</span><h3>번호 화실</h3>\n',
-    216: '      <p>천 조각 안팎으로 나뉜 어려운 그림을 다섯 단계로 칠합니다. 내 사진도 도안이 됩니다.</p>\n',
+    216: '      <p>천 조각 안팎으로 나뉜 어려운 그림을 다섯 단계로 칠해요. 내 사진도 도안이 돼요.</p>\n',
     217: '      <div class="links"><a href="https://ruymonpel.github.io/relaxing-mind-tower/app/paint/" target="_blank" rel="noopener">그림 고르기</a></div>\n',
     218: '    </article>\n',
 }
