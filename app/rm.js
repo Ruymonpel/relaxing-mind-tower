@@ -35,7 +35,7 @@ let box,note='',mode='signup';
 const won=n=>Number(n).toLocaleString('ko-KR')+'원';
 const day=t=>new Date(t).toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric'});
 function paint(){
-  document.querySelectorAll('[data-rm-account]').forEach(b=>{const u=RM.user(),x=RM.mine();b.textContent=!u?'로그인':!x?'내 계정':x.pro?'구독 중 · 내 계정':RM.app==='sleep'?'내 계정':`무료 ${Math.max(0,x.quota-x.used)}회 남음`;b.onclick=()=>RM.open();});
+  document.querySelectorAll('[data-rm-account]').forEach(b=>{const u=RM.user(),x=RM.mine();b.textContent=!u?'로그인':!x?'내 계정':x.pro?'구독 중 · 내 계정':RM.app==='sleep'||RM.app==='book'?'내 계정':`무료 ${Math.max(0,x.quota-x.used)}회 남음`;b.onclick=()=>RM.open();});
   if(box&&box.open)render();
 }
 RM.open=(msg='')=>{
@@ -45,7 +45,7 @@ RM.open=(msg='')=>{
 };
 function render(){
   const m=RM.me,u=RM.user();let h=`<button class="rm-x" data-a="close" aria-label="닫기">✕</button>`+(note?`<p class="rm-note">${esc(note)}</p>`:'');
-  const BEN={studio:['AI로 이야기와 컷 프롬프트 만들기 월 '+(m?m.proAi:300)+'회','폰과 컴퓨터에서 이어 쓰는 보관함'],tower:['AI 직원 초안 월 '+(m?m.proAi:300)+'회','유튜브 구독자·조회수 자동 불러오기','폰과 컴퓨터에서 이어 쓰는 보관함'],sleep:['잠 소리 6가지 전체','수면 계획 달력으로 내보내기','폰과 컴퓨터에서 이어 쓰는 보관함']};
+  const BEN={studio:['AI로 이야기와 컷 프롬프트 만들기 월 '+(m?m.proAi:300)+'회','폰과 컴퓨터에서 이어 쓰는 보관함'],tower:['AI 직원 초안 월 '+(m?m.proAi:300)+'회','유튜브 구독자·조회수 자동 불러오기','폰과 컴퓨터에서 이어 쓰는 보관함'],book:['책방의 모든 책 끝까지 읽기','대표 블로그 글로 엮은 책','폰과 컴퓨터에서 이어 읽는 책갈피'],sleep:['잠 소리 6가지 전체','수면 계획 달력으로 내보내기','폰과 컴퓨터에서 이어 쓰는 보관함']};
   const card=p=>{const x=u.apps[p.id],s=x.sub;
     if(!s)return `<div class="rm-card"><b>${esc(p.name)} 월 ${won(p.price)}</b><ul class="rm-list">${BEN[p.id].map(t=>`<li>${t}</li>`).join('')}</ul>`+(m.payReady?`<label class="rm-ck"><input id="rm-agree-${p.id}" type="checkbox"><span>지금 ${won(p.price)}이 결제되고, 해지 전까지 매달 같은 금액이 자동 결제되는 데 동의합니다</span></label><button class="rm-btn" data-a="buy" data-p="${p.id}">카드 등록하고 구독하기</button>${m.testMode?'<p class="rm-small">시험 모드: 실제 돈은 나가지 않습니다</p>':''}`:'<p class="rm-small">결제는 준비 중입니다</p>')+`</div>`;
     if(s.status==='pending')return `<div class="rm-card"><b>${esc(p.name)}</b><br>결제 결과를 확인하고 있습니다. 10분쯤 뒤 다시 열어 주세요. 다시 결제하지 않으셔도 됩니다.</div>`;
