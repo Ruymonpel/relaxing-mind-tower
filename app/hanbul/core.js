@@ -92,10 +92,20 @@ function nester(its,{width,two=true,rep=0,c=.5,seed=1}){const rows=Math.floor(wi
    const{s,x,y}=best,{w,m}=shifted(s,y&31),o=y>>5;for(let k=0;k<s.nx;k++)for(let j=0;j<w;j++)occ[(x+k)*NW+o+j]|=m[k*w+j];L=Math.max(L,best.e);if(L>=limit)return null;put.push({n:it.n,z:it.z,zi:it.zi,x:x*c,y:y*c,p:s.p});}return{L:L*c,put};}
  const key=[its.map(i=>i.a),its.map(i=>i.v[0].nx),its.map(i=>i.v[0].ny),its.map(i=>i.v[0].nx*2+i.v[0].ny)];let starts=key.map(k=>its.map((_,i)=>i).sort((a,b)=>k[b]-k[a]||its[b].a-its[a].a)),best=null,cur=null,n=0;
  return{area:A,width,get best(){return best&&{...best,eff:A/(best.L*width)};},get n(){return n;},step(){let o;if(starts.length)o=starts.shift();else{o=cur.slice();const k=1+(rnd()*3|0);for(let i=0;i<k;i++){const a=rnd()*o.length|0,b=Math.min(o.length-1,Math.max(0,a+Math.round((rnd()-.5)*(rnd()<.3?o.length:8))));const[t]=o.splice(a,1);o.splice(b,0,t);}}const z=run(o,best?best.L/c+(starts.length?1e9:1):1e9);n++;if(z&&(!best||z.L<=best.L)){best=z;cur=o;}}};}
+// 파일 속 사이즈를 스타일 사이즈에 짝지음: 이름이 같으면 그대로, 다르면 작은 것부터 차례로
+const ZN=z=>String(z==null?'':z).trim().toUpperCase().replace(/\s+/g,'').replace(/^0+(?=\d)/,''),ZR={XXS:-3,XS:-2,S:-1,SMALL:-1,M:0,MEDIUM:0,L:1,LARGE:1,XL:2,XXL:3,'2XL':3,XXXL:4,'3XL':4,'4XL':5};
+function sizesIn(ps){const u=[...new Set(ps.map(p=>p.z).filter(Boolean))],r=z=>{const q=ZN(z);if(q in ZR)return ZR[q];const m=/\d+(\.\d+)?/.exec(q);return m?100+ +m[0]:null;};return u.every(z=>r(z)!=null)?u.sort((a,b)=>r(a)-r(b)):u;}
+function zmap(ps,sizes,set){const F=sizesIn(ps);if(!F.length)return sizes.map(()=>'');const ex=sizes.map(z=>F.findIndex(f=>ZN(f)===ZN(z))),any=ex.some(i=>i>=0),off=Math.max(0,Math.floor((F.length-sizes.length)/2)),cl=i=>F[Math.max(0,Math.min(F.length-1,i))];
+ return sizes.map((z,i)=>{if(set&&F.includes(set[i]))return set[i];if(ex[i]>=0)return F[ex[i]];if(!any)return cl(i+off);let b=-1;ex.forEach((e,j)=>{if(e>=0&&(b<0||Math.abs(j-i)<Math.abs(b-i)))b=j;});return cl(ex[b]+i-b);});}
+// 파일 글자: 한글 윈도우 캐드가 쓰는 EUC-KR도 읽음
+function decode(buf){const b=new Uint8Array(buf);if(b[0]===255&&b[1]===254)return new TextDecoder('utf-16le').decode(b);try{return new TextDecoder('utf-8',{fatal:true}).decode(b);}catch(e){return new TextDecoder('euc-kr').decode(b);}}
+const span=ps=>ps.length?Math.max(...ps.map(({p})=>{const x=p.map(a=>a[0]),y=p.map(a=>a[1]);return Math.max(Math.max(...x)-Math.min(...x),Math.max(...y)-Math.min(...y));})):0;
+// 고른 단위로 옷 크기가 안 나오면 맞는 단위를 찾음
+function dxfAuto(txt,unit){const ok=z=>z>=25&&z<=260,a=dxf(txt,unit);if(ok(span(a)))return{l:a,u:unit};const m=/units?\s*:\s*(english|metric|inch|mm|cm)/i.exec(txt),h=m&&{english:'inch',metric:'mm',inch:'inch',mm:'mm',cm:'cm'}[m[1].toLowerCase()];for(const u of[h,'mm','inch','cm'])if(u&&u!==unit){const l=dxf(txt,u);if(ok(span(l)))return{l,u};}if(a.length)return{l:a,u:unit};for(const u of['mm','inch','cm']){const l=dxf(txt,u);if(l.length)return{l,u};}return{l:a,u:unit};}
 // ── DXF(AAMA/ASTM) 패턴 읽기: 블록마다 가장 큰 닫힌 선을 재단선으로 ──
 function dxf(txt,unit){const l=txt.split(/\r?\n/),k=unit==='inch'?2.54:unit==='mm'?.1:1,B=[];let blk=null,ent=null,sec='',pl=null,vx=null,i=0;const end=()=>{if(pl){if(vx&&vx.x!=null)pl.v.push([vx.x,vx.y]);vx=null;}},shut=()=>{end();if(pl&&blk&&pl.v.length>2)blk.c.push(pl.v);pl=null;};
  for(;i+1<l.length;i+=2){const c=+l[i].trim(),v=l[i+1].trim();if(c===0){if(v==='SECTION'){shut();sec='?';blk=null;}else if(v==='ENDSEC'){shut();if(blk&&blk.c.length)B.push(blk);blk=null;sec='';}else if(v==='BLOCK'){shut();blk={n:'',c:[],q:1};}else if(v==='ENDBLK'){shut();if(blk&&blk.c.length)B.push(blk);blk=null;}else if(v==='POLYLINE'||v==='LWPOLYLINE'){shut();pl={v:[],lw:v[0]==='L'};}else if(v==='VERTEX'){end();vx={x:null,y:0};}else if(v==='SEQEND')shut();else shut();ent=v;continue;}
-  if(sec==='?'&&c===2){sec=v;if(v==='ENTITIES')blk={n:'조각',c:[],q:1,e:1};}if(ent==='BLOCK'&&blk&&c===2)blk.n=v;if(ent==='TEXT'&&blk&&c===1){let m;if(m=/piece name\s*:\s*(.+)/i.exec(v))blk.n=m[1];if(m=/quantity\s*:\s*(\d+)/i.exec(v))blk.q=+m[1];if(m=/^size\s*:\s*(.+)/i.exec(v))blk.z=m[1];}
+  if(sec==='?'&&c===2){sec=v;if(v==='ENTITIES')blk={n:'조각',c:[],q:1,e:1};}if(ent==='BLOCK'&&blk&&c===2)blk.n=v;if(ent==='TEXT'&&blk&&c===1){let m;if(m=/piece\s*name\s*:\s*(.+)/i.exec(v))blk.n=m[1];if(m=/quantity\s*:\s*(\d+)/i.exec(v))blk.q=+m[1];if(m=/^(?:piece\s*)?size\s*(?:name)?\s*:\s*(.+)/i.exec(v))blk.z=m[1].trim();}
   if(pl&&pl.lw){if(c===10){end();vx={x:+v*k,y:0};}if(c===20&&vx)vx.y=+v*k;}else if(vx){if(c===10)vx.x=+v*k;if(c===20)vx.y=+v*k;}}shut();if(blk&&blk.c.length)B.push(blk);
  const o=[];for(const b of B){const cs=b.e?b.c:[b.c.sort((m,n)=>Math.abs(area(n))-Math.abs(area(m)))[0]];cs.forEach((p,j)=>{if(Math.abs(area(p))>4)o.push({n:b.n+(b.e&&cs.length>1?' '+(j+1):''),q:b.q,z:b.z||'',f:'겉감',p:dedupe(p).map(([x,y])=>[y,x])});});}return o;}
 // ── 도식화 ──
@@ -145,5 +155,5 @@ function flat(type,s,o,side,col='#ffffff'){const g=T[type].g,bk=side==='back',K=
   if(o.sleeve==='none')two(m=>st(P(['M',[m*(S[0]-1),SD+.2],'C',[m*(S[0]-3),SD+(ay-SD)*.5],[m*(S[0]-2.6),ay-1],[m*(U[0]-.4),ay+1]])));
   const tp=o.neck==='hood'?-32:o.neck==='turtle'?-10:o.neck==='stand'?-8:-6;bx=[-mx-4,tp,mx*2+8,L-tp+5];}
  return{v:bx.map(f1),s:out.join('')};}
-const CORE={T,O,SPN,area,pieces,specAt,items,nester,dxf,flat,grow};if(typeof module!=='undefined')module.exports=CORE;else G.HB=CORE;
+const CORE={T,O,SPN,area,pieces,specAt,items,nester,dxf,dxfAuto,decode,span,sizesIn,zmap,flat,grow};if(typeof module!=='undefined')module.exports=CORE;else G.HB=CORE;
 })(typeof window!=='undefined'?window:globalThis);
