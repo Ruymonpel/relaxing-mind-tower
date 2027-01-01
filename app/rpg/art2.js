@@ -33,7 +33,9 @@ function eyeR(g,x,y,w,h,col,o={}){const f=o.flip?-1:1;g.save();g.translate(x,y);
 function eyes(g,x,y,d,r,shut,c='#fff2c8'){for(const k of[-1,1])if(shut)ln(g,c,r*.4,x+k*d-r,y,x+k*d,y+r*.55,x+k*d+r,y);else{const X=x+k*d;soft(g,X,y,r*2.1,r*2.2,'#0a0614',.75);const q=g.createRadialGradient(X-r*.2,y-r*.3,r*.1,X,y,r*1.15);q.addColorStop(0,lit(c,.4));q.addColorStop(.65,c);q.addColorStop(1,shd(c,.62));g.fillStyle=q;g.beginPath();g.ellipse(X,y,r,r*1.12,0,0,TAU);g.fill();el(g,X+r*.1,y+r*.08,r*.3,r*.68,'#0d0716');el(g,X-r*.3,y-r*.4,r*.2,r*.22,'#ffffffdd');ln(g,'#120a1e',r*.3,X-r*1.1,y-r*.35-k*r*.25,X,y-r*1.08,X+r*1.1,y-r*.35+k*r*.25);}}
 // ── 초상화 ── 400×460
 const _po={};
-function portrait(id,shut){const key=id+(shut?1:0);if(_po[key])return _po[key];const F=FACE[id];if(!F)return null;const c=_po[key]=cvs(400,460),g=c.getContext('2d'),r=_rs(id.charCodeAt(0)*77+id.length),kid=F.age<10,teen=F.age<20,old=F.age>60,mid_=F.age>35;
+// 사진처럼 찍은 얼굴(눈 뜬 것, 감은 것). 불러오기 전이거나 실패하면 아래의 그림을 씀
+const PHO={};function pho(id){let p=PHO[id];if(!p){p=PHO[id]={};if(typeof Image!=='undefined')for(const[k,n]of[['a',''],['s','_s']]){const i=new Image();i.onload=()=>{p[k]=i;if(k==='a')delete _fi[id];};i.src='people/'+id+n+'.webp';}}return p;}
+function portrait(id,shut){if(FACE[id]){const p=pho(id);if(p.a)return shut&&p.s||p.a;}const key=id+(shut?1:0);if(_po[key])return _po[key];const F=FACE[id];if(!F)return null;const c=_po[key]=cvs(400,460),g=c.getContext('2d'),r=_rs(id.charCodeAt(0)*77+id.length),kid=F.age<10,teen=F.age<20,old=F.age>60,mid_=F.age>35;
  const cx=200,cy=186,fw=kid?66:F.fem?62:teen?64:69,top=cy-92,chin=cy+(kid?74:F.fem?84:teen?86:92),ey=cy+(kid?14:6),sk=F.skin,H=F.hair;
  const strand=(col,a,w,x0,y0,qx,qy,x1,y1)=>{g.globalAlpha=a;taper(g,col,w,x0,y0,qx,qy,x1,y1);g.globalAlpha=1;};
  if(F.halo){soft(g,cx,cy-20,195,190,'#fff0b8',.55);g.strokeStyle='#fff3c8';g.lineWidth=5;g.beginPath();g.arc(cx,cy-20,142,2.2,5.7);g.stroke();}
@@ -91,7 +93,7 @@ function portrait(id,shut){const key=id+(shut?1:0);if(_po[key])return _po[key];c
  // 가장자리 빛
  const e=cvs(400,460),q=e.getContext('2d');q.drawImage(c,0,0);q.globalCompositeOperation='destination-out';q.drawImage(c,-5,3);q.globalCompositeOperation='source-in';q.fillStyle=F.back[1];q.fillRect(0,0,400,460);g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.4;g.drawImage(e,0,0);g.globalAlpha=.3;g.drawImage(e,-2,1);g.restore();
  return c;}
-const _fi={};function faceIcon(id){if(_fi[id])return _fi[id];const F=FACE[id],c=_fi[id]=cvs(112,112),g=c.getContext('2d');g.fillStyle=lg(g,0,0,112,112,...F.back);g.fillRect(0,0,112,112);g.drawImage(portrait(id),80,66,240,240,0,0,112,112);return c;}
+const _fi={},FC={haru:[215,110,380],para:[200,90,390],teo:[190,30,420],gran:[210,90,380],elder:[190,70,400],shop:[190,60,440],hae:[200,70,420],geu:[190,80,400],sol:[210,110,400],luna:[190,90,420]};function faceIcon(id){if(_fi[id])return _fi[id];const F=FACE[id],c=_fi[id]=cvs(112,112),g=c.getContext('2d');g.fillStyle=lg(g,0,0,112,112,...F.back);g.fillRect(0,0,112,112);const p=portrait(id);if(PHO[id]?.a)g.drawImage(p,...(FC[id]||[200,80,410]),(FC[id]||[,,410])[2],0,0,112,112);else g.drawImage(p,80,66,240,240,0,0,112,112);return c;}
 // ── 전신 ── 발끝이 원점. 어른 키 약 68
 const KH={haru:.62,para:.655,teo:.68,gran:.62,elder:.63,shop:.7,hae:.72,geu:.63,sol:.46,luna:.75};
 function limb(g,c,w0,w1,...p){for(let i=0;i<p.length-2;i+=2){const n=(p.length-2)/2,a=w0+(w1-w0)*(i/2/n),b=w0+(w1-w0)*((i/2+1)/n),x0=p[i],y0=p[i+1],x1=p[i+2],y1=p[i+3],l=Math.hypot(x1-x0,y1-y0)||1,nx=-(y1-y0)/l,ny=(x1-x0)/l;g.fillStyle=c;g.beginPath();g.moveTo(x0+nx*a,y0+ny*a);g.lineTo(x1+nx*b,y1+ny*b);g.lineTo(x1-nx*b,y1-ny*b);g.lineTo(x0-nx*a,y0-ny*a);g.fill();el(g,x1,y1,b,b,c);if(!i)el(g,x0,y0,a,a,c);}}
