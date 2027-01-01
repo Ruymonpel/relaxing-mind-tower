@@ -4,7 +4,7 @@ import hashlib, os, shutil, urllib.request
 DIR = os.path.expanduser('~/relaxing-sound-app')
 F = os.path.join(DIR, 'rm_home.html')
 CHECK = os.environ.get('RM_CHECK', 'https://ruymonpel.github.io/relaxing-mind-tower/app/ad/')
-NEW = '2cc501822abb8687c87cae95fb0d13a7768228d4ced3cd8a5d2498e3fffa28c2'
+NEW = 'c9ae911dae5f67a09ef79ff5bb313c97d66718e98541222cfd2fc873fcf23a42'
 # 원본 해시: (시작 줄, 끝 줄, 새 줄 시작, 새 줄 끝)
 PLANS = {
     'a2f75e15c84cfab5466792b417513a23a09b632c3c9d0b16682e345f7c87c4c7': [(5, 7, 5, 12), (9, 10, 14, 15), (99, 99, 104, 131), (104, 105, 136, 137), (113, 114, 145, 146), (127, 127, 159, 230), (131, 132, 234, 235), (134, 135, 237, 238), (137, 138, 240, 241), (139, 141, 242, 244), (143, 144, 246, 247), (149, 150, 252, 253), (155, 156, 258, 259), (161, 162, 264, 265)],
@@ -32,7 +32,7 @@ LINES = {
     9: '<meta property="og:url" content="https://34-70-253-157.sslip.io/about">\n',
     10: '<meta property="og:locale" content="ko_KR">\n',
     11: '<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "name": "알엠 컴퍼니", "alternateName": ["RM COMPANY", "알엠컴퍼니"], "url": "https://34-70-253-157.sslip.io/about", "logo": "https://ruymonpel.github.io/relaxing-mind-tower/app/icon-512.png", "sameAs": ["https://blog.naver.com/ideeis", "https://www.instagram.com/jjokjipge.official/", "https://www.instagram.com/relaxingyoursound/", "https://www.instagram.com/melo.on.rainyday/", "https://www.youtube.com/@foryoursleeping", "https://www.youtube.com/@rainromance-kr"]}, {"@type": "WebSite", "name": "알엠 컴퍼니", "url": "https://34-70-253-157.sslip.io/about", "inLanguage": "ko"}, {"@type": "ItemList", "name": "알엠 컴퍼니의 앱", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "꿈지기"}, {"@type": "ListItem", "position": 2, "name": "달밤 수호대"}, {"@type": "ListItem", "position": 3, "name": "도사와 박사의 주식방"}, {"@type": "ListItem", "position": 4, "name": "부르주아 되기"}, {"@type": "ListItem", "position": 5, "name": "쪽집게"}, {"@type": "ListItem", "position": 6, "name": "달빛 책방"}, {"@type": "ListItem", "position": 7, "name": "행성 모으기"}, {"@type": "ListItem", "position": 8, "name": "같이 먹자"}, {"@type": "ListItem", "position": 9, "name": "사탐과탐"}, {"@type": "ListItem", "position": 10, "name": "냉장고 한 끼"}, {"@type": "ListItem", "position": 11, "name": "쇼츠 드라마 스튜디오"}, {"@type": "ListItem", "position": 12, "name": "싼길"}, {"@type": "ListItem", "position": 13, "name": "별씨앗 학교"}, {"@type": "ListItem", "position": 14, "name": "주제 자판기"}, {"@type": "ListItem", "position": 15, "name": "달빛 활공"}, {"@type": "ListItem", "position": 16, "name": "교대잠"}, {"@type": "ListItem", "position": 17, "name": "크리에이터 관제탑"}, {"@type": "ListItem", "position": 18, "name": "번호 화실", "url": "https://ruymonpel.github.io/relaxing-mind-tower/app/paint/"}, {"@type": "ListItem", "position": 19, "name": "한벌", "url": "https://ruymonpel.github.io/relaxing-mind-tower/app/hanbul/"}, {"@type": "ListItem", "position": 20, "name": "간판집", "url": "https://ruymonpel.github.io/relaxing-mind-tower/app/maker/"}, {"@type": "ListItem", "position": 21, "name": "광고 제작소", "url": "https://ruymonpel.github.io/relaxing-mind-tower/app/ad/"}]}]}</script>\n',
-    14: '<meta property="og:image" content="https://cdn.jsdelivr.net/gh/ruymonpel/relaxing-mind-tower@e66b55719eac4a6c669fa8c102b717b1d99fd098/app/portal/rpg.webp">\n',
+    14: '<meta property="og:image" content="https://cdn.jsdelivr.net/gh/ruymonpel/relaxing-mind-tower@63bdda889a5bcd622fe18ed3b500e09a2dfa304c/app/portal/rpg.webp">\n',
     104: '.pt{scroll-margin-top:62px;--c:#c9b4ff;--x:0;--y:0;position:relative;padding:0;overflow:hidden;background:#0b0a1e;color:#fff;word-break:keep-all;isolation:isolate}\n',
     105: '.pt *{min-width:0}.pt-bg{position:absolute;inset:-14px;z-index:-2;transform:translate(calc(var(--x)*-22px),calc(var(--y)*-14px));transition:transform .5s ease-out}\n',
     106: '.pt-bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.05);transition:opacity .7s,transform 7s ease-out}.pt-bg img.on{opacity:1;transform:none}\n',
@@ -73,7 +73,7 @@ LINES = {
     167: '<script>\n',
     168: '/* 앱 포털: 아래 목록에 한 줄을 더하면 새 앱이 생김 */\n',
     169: '(()=>{\n',
-    170: "const IMG='https://cdn.jsdelivr.net/gh/ruymonpel/relaxing-mind-tower@e66b55719eac4a6c669fa8c102b717b1d99fd098/app/portal/',J='https://jjokjipge.vercel.app/',G='https://ruymonpel.github.io/relaxing-mind-tower/app/';\n",
+    170: "const IMG='https://cdn.jsdelivr.net/gh/ruymonpel/relaxing-mind-tower@63bdda889a5bcd622fe18ed3b500e09a2dfa304c/app/portal/',J='https://jjokjipge.vercel.app/',G='https://ruymonpel.github.io/relaxing-mind-tower/app/';\n",
     171: '// 이름, 그림, 종류, 주소, 설명, 버튼, 덧붙임, 강조색, 글꼴, 움직이는 효과, 휴대폰에서 보일 위치(%)\n',
     172: 'const A=[\n',
     173: "['꿈지기','rpg','게임',G+'rpg/','달이 지지 않는 마을. 이웃의 악몽 속으로 들어가 잠을 되찾아 주는 RPG.','모험 시작하기','무료 · 10대부터','#c9b4ff','Song Myung','star',69],\n",
